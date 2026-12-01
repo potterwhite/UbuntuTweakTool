@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
-# 一键修复本机代理：所有入口统一指向 127.0.0.1:7890，免疫 LAN IP 变动
-#
-# 用法（必须显式指定模式，不带参数只显示帮助，防止误触）：
-#   bash "$SCRIPT_NAME" --dry-run   预览全部变更，不写文件、不调用 sudo、不跑 apt
-#   bash "$SCRIPT_NAME" --apply     实际执行（自动备份被修改的系统文件）
-#   bash "$SCRIPT_NAME" --restore   回滚到脚本首次修改前的状态（最早的 .bak 备份）
-#   bash "$SCRIPT_NAME" --help      显示帮助
 set -euo pipefail
 if [ x"${V:-}" = x"1" ]; then
   set -x
 fi
+
+
 
 lv1_get_script_filename(){
   local script_path="${BASH_SOURCE[0]}"
@@ -17,6 +12,19 @@ lv1_get_script_filename(){
   script_name="$(basename "$script_path")"
   echo "$script_name"
 }
+
+lv1_usage() {
+  cat <<EOF
+一键修复本机代理：所有入口统一指向 ${PROXY_URL}，免疫 LAN IP 变动
+
+用法：
+  bash "${SCRIPT_NAME}" --dry-run   预览全部变更，不写文件、不调用 sudo、不跑 apt
+  bash "${SCRIPT_NAME}" --apply     实际执行（自动备份被修改的系统文件）
+  bash "${SCRIPT_NAME}" --restore   回滚到脚本首次修改前的状态（最早的 .bak 备份）
+  bash "${SCRIPT_NAME}" --help      显示帮助
+EOF
+}
+
 
 lv1_echo_step() {
    echo; echo "==== $* ====";
@@ -32,7 +40,7 @@ lv1_mode_determination(){
     --dry-run|-n) MODE="dry-run" ;;
     --apply)      MODE="apply" ;;
     --restore)    MODE="restore" ;;
-    --help|-h|"") sed -n '2,8p' "$0"; exit 0 ;;
+    --help|-h|"") lv1_usage; exit 0 ;;
     *) echo "未知参数：$1（用 --help 查看用法）"; exit 2 ;;
   esac
 }
