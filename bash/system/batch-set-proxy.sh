@@ -18,10 +18,24 @@ lv1_usage() {
 一键修复本机代理：所有入口统一指向 ${PROXY_URL}，免疫 LAN IP 变动
 
 用法：
-  bash "${SCRIPT_NAME}" --dry-run   预览全部变更，不写文件、不调用 sudo、不跑 apt
-  bash "${SCRIPT_NAME}" --apply     实际执行（自动备份被修改的系统文件）
-  bash "${SCRIPT_NAME}" --restore   回滚到脚本首次修改前的状态（最早的 .bak 备份）
-  bash "${SCRIPT_NAME}" --help      显示帮助
+  bash "${SCRIPT_NAME}" [选项]
+
+选项：
+  --dry-run, -n        预览全部变更，不写文件、不调用 sudo、不跑 apt
+  --apply              实际执行（自动备份被修改的系统文件）
+  --restore            回滚到脚本首次修改前的状态（最早的 .bak 备份）
+  --help, -h           显示帮助
+  --proxy-host HOST    代理监听地址，默认 127.0.0.1（禁止写 LAN IP，DHCP 会变）
+  --proxy-port PORT    代理监听端口，默认 7890；以上两个带值选项均可省略，省略即默认值
+
+本脚本写入的环境变量（profile.d 与 environment.d 两处，共八个）：
+  http_proxy  https_proxy  all_proxy
+  HTTP_PROXY  HTTPS_PROXY  ALL_PROXY   默认值均为 ${PROXY_URL}
+  no_proxy    NO_PROXY                   默认值：${NO_PROXY}
+  协议匹配：
+    http:// 请求读 http_proxy，
+    https:// 请求读 https_proxy，
+    all_proxy 兜底
 EOF
 }
 
@@ -34,27 +48,81 @@ lv1_is_dry() {
    [ "$MODE" = "dry-run" ];
 }
 
+lv1_validate_proxy_target() {
+  if [ -z "$PROXY_HOST" ]; then
+    echo "错误：--proxy-host 不能为空" >&2
+    exit 2
+  fi
+  if ! [[ "$PROXY_PORT" =~ ^[0-9]+$ ]]; then
+    echo "错误：端口必须是数字，收到：$PROXY_PORT" >&2
+    exit 2
+  fi
+  if [ "$PROXY_PORT" -lt 1 ] || [ "$PROXY_PORT" -gt 65535 ]; then
+    echo "错误：端口超出 1-65535，收到：$PROXY_PORT" >&2
+    exit 2
+  fi
+  PROXY_URL="http://${PROXY_HOST}:${PROXY_PORT}"
+  readonly PROXY_URL
+  readonly PROXY_HOST PROXY_PORT
+}
+
 lv1_mode_determination(){
   MODE=""
-  case "${1:-}" in
-    --dry-run|-n) MODE="dry-run" ;;
-    --apply)      MODE="apply" ;;
-    --restore)    MODE="restore" ;;
-    --help|-h|"") lv1_usage; exit 0 ;;
-    *) echo "未知参数：$1（用 --help 查看用法）"; exit 2 ;;
-  esac
+  while (( $# > 0 )); do
+    case "${1}" in
+      --dry-run|-n) MODE="dry-run" ;;
+      --apply)      MODE="apply" ;;
+      --restore)    MODE="restore" ;;
+      --help|-h)      lv1_usage; exit 0 ;;
+      --proxy-host)
+        if [ "$#" -lt 2 ]; then
+          echo "错误：--proxy-host 缺少参数值" >&2
+          lv1_usage >&2
+          exit 2
+        fi
+        PROXY_HOST="$2"
+        shift
+        ;;
+      --proxy-port)
+        if [ "$#" -lt 2 ]; then
+          echo "错误：--proxy-port 缺少参数值" >&2
+          lv1_usage >&2
+          exit 2
+        fi
+        PROXY_PORT="$2"
+        shift
+        ;;
+      *)
+        echo "未知参数：$1（用 --help 查看用法）" >&2
+        lv1_usage >&2
+        exit 2
+        ;;
+    esac
+    shift
+  done
+
+  if [ -z "$MODE" ]; then
+    lv1_usage
+    exit 0
+  fi
+
 }
 
 lv1_setup_env(){
   readonly SCRIPT_NAME="$(lv1_get_script_filename)"
-  readonly PROXY_URL="http://127.0.0.1:7890"
+  PROXY_HOST="127.0.0.1"
+  PROXY_PORT="7890"
+  PROXY_URL="http://${PROXY_HOST}:${PROXY_PORT}"   # 普通变量，给 --help 提供默认展示值
+
   readonly NO_PROXY="localhost,127.0.0.1,::1,.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10"
   readonly STAMP="$(date +%Y%m%d-%H%M%S)"
   APT_FILE=/etc/apt/apt.conf.d/01proxy
   PROF_FILE=/etc/profile.d/proxy.sh
   ENV_FILE="$HOME/.config/environment.d/proxy.conf"
+}
 
-
+# 选项解析与校验通过后再渲染三段配置，保证模板中的 $PROXY_URL 是最终值
+lv1_render_proxy_content() {
   APT_CONTENT="Acquire::http::Proxy \"$PROXY_URL/\";
 Acquire::https::Proxy \"$PROXY_URL/\";
 "
@@ -139,14 +207,14 @@ lv2_root_restore() {
 }
 
 lv2_preparation_verification(){
-  echo "模式：$MODE    时间戳：$STAMP"
+  echo "模式：$MODE    代理：$PROXY_URL    时间戳：$STAMP"
 
-  lv1_echo_step "0. 前置检查：mihomo 7890 是否在监听（只读）"
-  if ! timeout 2 bash -c "echo > /dev/tcp/127.0.0.1/7890"; then
-    echo "错误：127.0.0.1:7890 连不上，请先启动 Clash Verge 再跑本脚本"
+  lv1_echo_step "0. 前置检查：代理端口 ${PROXY_HOST}:${PROXY_PORT} 是否在监听（只读）"
+  if ! timeout 2 bash -c "echo > /dev/tcp/${PROXY_HOST}/${PROXY_PORT}"; then
+    echo "错误：${PROXY_HOST}:${PROXY_PORT} 连不上，请先启动 Clash Verge 再跑本脚本"
     exit 1
   fi
-  echo "OK：7890 正在监听"
+  echo "OK：${PROXY_HOST}:${PROXY_PORT} 正在监听"
 }
 
 lv3_restore_working(){
@@ -231,7 +299,7 @@ lv3_write_all(){
   mv ~/.config/autostart/cfw.desktop ~/.config/autostart/cfw.desktop.disabled
 5. SSH 协议不读 http_proxy：git@github.com 形式的 remote 靠 ~/.ssh/config 的
   ProxyCommand 走代理，检查：grep -n ProxyCommand ~/.ssh/config
-  （须指向 127.0.0.1:7890；硬编码 LAN IP 会在换 IP 后失效，2026-12 已踩过）
+  （须指向 ${PROXY_HOST}:${PROXY_PORT}；硬编码 LAN IP 会在换 IP 后失效，2026-12 已踩过）
 ------------------------------------------------------------------
 TIP
 
@@ -242,6 +310,10 @@ main(){
   lv1_setup_env
 
   lv1_mode_determination "$@"
+
+  lv1_validate_proxy_target
+
+  lv1_render_proxy_content
 
   lv2_preparation_verification
 
