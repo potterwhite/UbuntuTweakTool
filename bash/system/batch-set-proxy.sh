@@ -2,14 +2,21 @@
 # 一键修复本机代理：所有入口统一指向 127.0.0.1:7890，免疫 LAN IP 变动
 #
 # 用法（必须显式指定模式，不带参数只显示帮助，防止误触）：
-#   bash fix-proxy.sh --dry-run   预览全部变更，不写文件、不调用 sudo、不跑 apt
-#   bash fix-proxy.sh --apply     实际执行（自动备份被修改的系统文件）
-#   bash fix-proxy.sh --restore   回滚到脚本首次修改前的状态（最早的 .bak 备份）
-#   bash fix-proxy.sh --help      显示帮助
+#   bash "$SCRIPT_NAME" --dry-run   预览全部变更，不写文件、不调用 sudo、不跑 apt
+#   bash "$SCRIPT_NAME" --apply     实际执行（自动备份被修改的系统文件）
+#   bash "$SCRIPT_NAME" --restore   回滚到脚本首次修改前的状态（最早的 .bak 备份）
+#   bash "$SCRIPT_NAME" --help      显示帮助
 set -euo pipefail
 if [ x"${V:-}" = x"1" ]; then
   set -x
 fi
+
+lv1_get_script_filename(){
+  local script_path="${BASH_SOURCE[0]}"
+  local script_name
+  script_name="$(basename "$script_path")"
+  echo "$script_name"
+}
 
 lv1_echo_step() {
    echo; echo "==== $* ====";
@@ -31,9 +38,10 @@ lv1_mode_determination(){
 }
 
 lv1_setup_env(){
-  PROXY_URL="http://127.0.0.1:7890"
-  NO_PROXY="localhost,127.0.0.1,::1,.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10"
-  STAMP="$(date +%Y%m%d-%H%M%S)"
+  readonly SCRIPT_NAME="$(lv1_get_script_filename)"
+  readonly PROXY_URL="http://127.0.0.1:7890"
+  readonly NO_PROXY="localhost,127.0.0.1,::1,.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10"
+  readonly STAMP="$(date +%Y%m%d-%H%M%S)"
   APT_FILE=/etc/apt/apt.conf.d/01proxy
   PROF_FILE=/etc/profile.d/proxy.sh
   ENV_FILE="$HOME/.config/environment.d/proxy.conf"
@@ -202,7 +210,7 @@ lv3_write_all(){
     echo "警告：apt update 仍有报错，请把上方输出贴出来排查（系统文件已备份，可用 --restore 回滚）"
   fi
 
-  cat <<'TIP'
+  cat <<TIP
 
 ------------------------------------------------------------------
 收尾：
@@ -210,7 +218,7 @@ lv3_write_all(){
   或注销重新登录（推荐）。
 2. 测代理用：curl -I --max-time 10 https://www.google.com/generate_204
   返回 204 即正常；别用 ipinfo 判断（白名单规则下它本来就直连）。
-3. 回滚命令：bash ~/Development/fix-proxy.sh --restore
+3. 回滚命令：bash "$SCRIPT_NAME" --restore
 4. 可选：禁用弃坑软件 CFW 的开机自启——
   mv ~/.config/autostart/cfw.desktop ~/.config/autostart/cfw.desktop.disabled
 5. SSH 协议不读 http_proxy：git@github.com 形式的 remote 靠 ~/.ssh/config 的
