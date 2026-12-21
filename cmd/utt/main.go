@@ -25,7 +25,7 @@ import (
 	"github.com/potterwhite/ubuntutweaktool/internal/system"
 )
 
-const version = "0.2.0-dev"
+const version = "0.2.0-dev" // x-release-please-version
 
 var geteuid = os.Geteuid
 
