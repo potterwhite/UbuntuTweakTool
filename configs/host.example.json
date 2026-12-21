@@ -1,0 +1,5 @@
+{
+  "timezone": "Etc/UTC",
+  "rtc": "utc",
+  "apt_mirror": "http://archive.ubuntu.com/ubuntu/"
+}
