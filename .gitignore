@@ -1,2 +1,8 @@
 .vscode
 **/.vscode
+
+# Go build and test outputs
+/utt
+/dist/
+*.test
+coverage.out
