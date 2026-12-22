@@ -30,6 +30,16 @@ type Change struct {
 	// NeedsReboot tells the caller that a reboot is required before the change
 	// can be fully confirmed.
 	NeedsReboot bool
+
+	// Guidance lists steps that require a human, such as a password prompt or
+	// opening a new login session. UTT never passes those values as arguments.
+	Guidance []string
+}
+
+// ManualSteps is implemented by modules that always end with a human-only
+// step, including when Verify succeeds (for example Ubuntu Pro attachment).
+type ManualSteps interface {
+	ManualSteps() []string
 }
 
 // Module is the small contract shared by every UTT capability.
