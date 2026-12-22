@@ -134,3 +134,23 @@ sudo smbpasswd -e TEST_USER
 | 备份/指纹/失败续跑 | 未执行 | 待填写 | 待填写 |
 
 测试结束后关闭并删除一次性 VM、测试磁盘和临时密钥；如使用了 loop 镜像，仅在对应测试挂载已卸载后清理。不要删除仍需保留的日志或备份证据。
+
+## 11. 2026-12-22 一次性 Server VM 执行记录
+
+环境：本机 QEMU/KVM 新建的一次性 Ubuntu 24.04 amd64 cloud-image VM，4 vCPU、4 GiB 内存、20 GiB 根盘、两块 1 GiB 空白 virtio 测试盘；没有连接任何既有 SSH 主机或容器。
+
+| 项目 | 结果 | 证据 | 未覆盖 |
+|---|---|---|---|
+| CLI 与退出码 | 通过 | `version`/`list`/`info` 正常；未知动作和未知模块均返回 `2` | 稳定 JSON 输出未实现 |
+| base 首配与幂等 | 通过 | 换源、升级、12/12 基础包完成；第二次执行五项全部 skip，Verify 五项通过 | 22.04 未验证 |
+| base 隔离性 | 通过 | `/etc/fstab` 哈希不变；Samba 未安装；Happier 不存在 | — |
+| desktop 角色闸门 | 通过 | 在 headless VM 上 `plan --profile desktop` 修改前退出 `1` | 真实 Desktop 未验证 |
+| fstab 首配 | 通过 | 两块测试盘写入 UTT 块、创建挂载点并挂载；备份进入索引 | — |
+| fstab 幂等与冲突 | 通过 | 第二次 apply 未重写 `/etc/fstab`；同 target 不同 UUID 的 plan 退出 `1` | 非 UTT 条目的人工合并场景未单独演练 |
+| fstab 重启持久性 | 通过 | 重启后 `verify fstab` 通过，两个 target 仍挂载 | — |
+| Samba 生命周期 | 通过 | `testparm` 通过；`smbd` enabled/active；目录 `2775 utt:utt`；第二次 apply 未重写且 share 唯一 | 组创建和用户补充组未单独演练 |
+| Samba 认证访问 | 通过 | 一次性测试密码经 `smbclient -A` 列出共享目录 | 真实客户端跨机读写未验证 |
+| 备份 | 通过 | `index.jsonl` 含 APT 源、fstab、smb.conf 三条改前副本记录 | 中断续跑和指纹漂移未在真实 VM 制造 |
+| Happier 边界 | 部分通过 | 未启用时正确 skip；配置/认证前置逻辑由单元测试覆盖 | 完整安装、OAuth、移动端和守护进程未验证 |
+
+本轮没有在真实桌面环境验证 `desktop-packages`、`fcitx5-environment` 或 fcitx5 登录会话；也没有验证 Ubuntu Pro 的实际授权流程。测试结束后 VM 已关闭，虚拟盘和镜像已删除，仅保留日志证据。

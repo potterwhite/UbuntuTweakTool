@@ -2,7 +2,7 @@
 
 UTT is a modular Ubuntu host configuration and recovery engine written in Go. It plans changes before execution, uses argument arrays instead of shell string concatenation, skips work that already matches the requested state, and verifies each module after apply.
 
-> **Validation status:** the base profile and optional GRUB/unattended-upgrades flows passed concentrated testing on a disposable Ubuntu 24.04 amd64 cloud-image VM. The desktop, fstab, Samba, and Happier wrapper implementations now have unit tests, but their real Desktop/multi-disk/Samba/Happier flows still need a separate batch acceptance run. Ubuntu 22.04, physical Server/Desktop, arm64, and complex third-party APT layouts remain unvalidated. The legacy Bash script remains under `bash/` only as a migration reference.
+> **Validation status:** the base profile and optional GRUB/unattended-upgrades flows passed concentrated testing on a disposable Ubuntu 24.04 amd64 cloud-image VM. On 2026-12-22 the same disposable-VM approach also validated CLI exit codes, base isolation, fstab add/idempotence/conflict/reboot persistence, and Samba service/directory/config/authentication. Desktop/fcitx5 and the full Happier install/OAuth flow still need separate environment runs. Ubuntu 22.04, physical Server/Desktop, arm64, and complex third-party APT layouts remain unvalidated. The legacy Bash script remains under `bash/` only as a migration reference.
 
 ## Build and test
 
