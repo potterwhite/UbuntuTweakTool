@@ -36,6 +36,7 @@ import (
 var geteuid = os.Geteuid
 
 const usage = `Usage:
+  utt init [--output HOST.json] [--defaults] [--force]
   utt list [--profile NAME|PROFILE.json --config HOST.json]
   utt info
   utt version
@@ -127,6 +128,9 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
+	if len(args) > 0 && args[0] == "init" {
+		return runInit(args[1:], stdin, stdout)
+	}
 	if len(args) > 0 && args[0] == "info" {
 		if len(args) != 1 {
 			return usagef("info does not accept arguments")
@@ -386,7 +390,8 @@ func runList(ctx context.Context, args []string, stdout io.Writer) error {
 			}
 			fmt.Fprintf(stdout, "  %-22s %s [%s]\n", item.Name, item.Summary, target)
 		}
-		fmt.Fprintln(stdout, "\nUse 'utt plan --profile NAME --config HOST.json' for the full live plan, or 'utt list --profile NAME --config HOST.json' for concise status.")
+		fmt.Fprintln(stdout, "\nNew here? Run 'utt init' to create HOST.json through a few prompted questions.")
+		fmt.Fprintln(stdout, "Then run 'utt plan --profile NAME --config HOST.json' for the full live plan, or 'utt list --profile NAME --config HOST.json' for concise status.")
 		return nil
 	}
 

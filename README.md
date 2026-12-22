@@ -17,6 +17,7 @@ The implementation uses only the Go standard library. If `go` is already on `PAT
 ## Command meaning
 
 ```bash
+./utt init
 ./utt list
 ./utt info
 ./utt version
@@ -25,12 +26,13 @@ The implementation uses only the Go standard library. If `go` is already on `PAT
 ./utt verify MODULE [--target VALUE] [--config HOST.json]
 ```
 
-1. `list` without `--profile` lists built-in profiles and modules; it does not claim live system state.
-2. `list --profile NAME --config HOST.json` plans that profile and prints one concise status line per module.
-3. `plan` performs read-only probing and prints current state, target, pending work, and human guidance. A plan containing changes is still a successful command.
-4. `apply` plans the whole selection first, shows the changes, asks once unless `--yes` is set, applies only needed modules, and verifies each one.
-5. `verify` never modifies the system; it checks the requested state again.
-6. `info` prints OS, architecture, and role evidence.
+1. `init` asks a few questions with detected/safe defaults and writes a host JSON config; it never applies changes or asks for secrets.
+2. `list` without `--profile` lists built-in profiles and modules; it does not claim live system state.
+3. `list --profile NAME --config HOST.json` plans that profile and prints one concise status line per module.
+4. `plan` performs read-only probing and prints current state, target, pending work, and human guidance. A plan containing changes is still a successful command.
+5. `apply` plans the whole selection first, shows the changes, asks once unless `--yes` is set, applies only needed modules, and verifies each one.
+6. `verify` never modifies the system; it checks the requested state again.
+7. `info` prints OS, architecture, and role evidence.
 
 Exit codes:
 
@@ -60,16 +62,23 @@ Profile isolation rules:
 5. An absent `samba` or `happier` object disables those modules; empty `mounts` makes `fstab` a no-op.
 6. `ubuntu-pro` is manual-only and never attaches an account by itself.
 
-Copy a config and replace every example value:
+Create a config without writing JSON:
 
 ```bash
-cp configs/host.example.json ./host.json
+./utt init
+```
+
+Press Enter to accept each bracketed default. For non-interactive setup, use `./utt init --defaults`, or pass `--profile`, `--timezone`, `--rtc`, and `--mirror` explicitly. The default output is `host.json`; use `--output` to choose another path. Existing files are not replaced unless `--force` is set.
+
+Then run the commands printed by `init`, or:
+
+```bash
 ./utt plan --profile base --config ./host.json
 sudo ./utt apply --profile base --config ./host.json --yes
 ./utt verify --profile base --config ./host.json
 ```
 
-The fuller personal example is `configs/host.personal.example.json`. JSON decoding uses `DisallowUnknownFields`, so misspelled settings and explicit password/token fields are rejected.
+The generated config leaves personal disks, Samba, and Happier unconfigured; no personal values are guessed. The fuller personal example is `configs/host.personal.example.json`. JSON decoding uses `DisallowUnknownFields`, so misspelled settings and explicit password/token fields are rejected.
 
 ## External task profiles
 

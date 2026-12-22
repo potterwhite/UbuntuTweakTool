@@ -24,6 +24,12 @@ func New(target string, runner module.Runner) (*Module, error) {
 	return &Module{local: local, target: target, runner: runner}, nil
 }
 
+// ValidateTarget checks whether target is "local" or "utc".
+func ValidateTarget(target string) error {
+	_, err := parseTarget(target)
+	return err
+}
+
 func parseTarget(target string) (bool, error) {
 	switch target {
 	case "local":

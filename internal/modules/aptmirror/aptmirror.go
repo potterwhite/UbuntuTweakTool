@@ -68,12 +68,9 @@ func New(info platform.Info, target string, runner module.Runner, options Option
 		return nil, fmt.Errorf("unsupported Ubuntu %q for apt-mirror", info.VersionID)
 	}
 
-	normalized, err := validateMirror(target)
+	normalized, err := ValidateTarget(target)
 	if err != nil {
 		return nil, err
-	}
-	if !looksUbuntuURI(normalized) {
-		return nil, fmt.Errorf("APT mirror path must end in /ubuntu or /ubuntu-ports so later plans can recognize the managed Ubuntu entries")
 	}
 	if options.BackupRoot == "" {
 		options.BackupRoot = "/var/backups/utt"
@@ -86,6 +83,18 @@ func New(info platform.Info, target string, runner module.Runner, options Option
 		backupRoot: options.BackupRoot,
 		runner:     runner,
 	}, nil
+}
+
+// ValidateTarget normalizes and checks an Ubuntu mirror URL without probing.
+func ValidateTarget(target string) (string, error) {
+	normalized, err := validateMirror(target)
+	if err != nil {
+		return "", err
+	}
+	if !looksUbuntuURI(normalized) {
+		return "", fmt.Errorf("APT mirror path must end in /ubuntu or /ubuntu-ports so later plans can recognize the managed Ubuntu entries")
+	}
+	return normalized, nil
 }
 
 func validateMirror(target string) (string, error) {

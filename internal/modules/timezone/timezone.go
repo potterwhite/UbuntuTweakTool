@@ -25,6 +25,11 @@ func New(target string, runner module.Runner) (*Module, error) {
 	return &Module{target: target, runner: runner}, nil
 }
 
+// ValidateTarget checks an explicit IANA timezone without touching the system.
+func ValidateTarget(target string) error {
+	return validateTarget(target)
+}
+
 func validateTarget(target string) error {
 	switch {
 	case target == "":
