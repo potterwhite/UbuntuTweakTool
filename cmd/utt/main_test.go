@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/potterwhite/ubuntutweaktool/internal/hostconfig"
 	"github.com/potterwhite/ubuntutweaktool/internal/module"
 )
 
@@ -243,5 +244,36 @@ func TestProfileSecondConfirmationReusesBufferedInput(t *testing.T) {
 	}
 	if upgrade.applies != 1 {
 		t.Fatalf("Apply count = %d, want 1", upgrade.applies)
+	}
+}
+
+func TestUnknownActionIsUsageError(t *testing.T) {
+	err := run(context.Background(), []string{"explode"}, strings.NewReader(""), io.Discard)
+	var usage *usageError
+	if !errors.As(err, &usage) {
+		t.Fatalf("error = %v, want usageError", err)
+	}
+}
+
+func TestTargetDependentModulesAreRejectedInProfiles(t *testing.T) {
+	for _, name := range []string{"grub-cmdline", "unattended-upgrades"} {
+		_, err := buildModules([]string{name}, hostconfig.Config{}, nil)
+		var usage *usageError
+		if !errors.As(err, &usage) {
+			t.Fatalf("buildModules(%s) error = %v, want usageError", name, err)
+		}
+	}
+}
+
+func TestListCatalogDoesNotRequireHost(t *testing.T) {
+	var output strings.Builder
+	if err := run(context.Background(), []string{"list"}, strings.NewReader(""), &output); err != nil {
+		t.Fatal(err)
+	}
+	text := output.String()
+	for _, wanted := range []string{"profiles:", "personal-desktop", "fstab", "happier"} {
+		if !strings.Contains(text, wanted) {
+			t.Errorf("list output missing %q:\n%s", wanted, text)
+		}
 	}
 }

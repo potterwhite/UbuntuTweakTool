@@ -1,0 +1,64 @@
+{
+  "timezone": "Asia/Hong_Kong",
+  "rtc": "utc",
+  "apt_mirror": "https://mirror.example/ubuntu/",
+  "desktop": {
+    "fcitx_environment": true
+  },
+  "mounts": [
+    {
+      "uuid": "00000000-0000-0000-0000-000000000000",
+      "target": "/mnt/example-data",
+      "fstype": "ext4",
+      "options": "defaults,noatime,nofail",
+      "dump": 0,
+      "pass": 0
+    }
+  ],
+  "samba": {
+    "shares": [
+      {
+        "name": "example-data",
+        "path": "/srv/samba/example-data",
+        "comment": "Replace with your own share",
+        "read_only": false,
+        "browseable": true,
+        "guest_ok": false,
+        "valid_users": ["@sambashare"],
+        "write_list": ["@sambashare"],
+        "create_mask": "0660",
+        "directory_mask": "2770"
+      }
+    ],
+    "groups": [
+      {
+        "name": "sambashare",
+        "create": true
+      }
+    ],
+    "users": [
+      {
+        "name": "your-local-user",
+        "groups": ["sambashare"]
+      }
+    ],
+    "directories": [
+      {
+        "path": "/srv/samba/example-data",
+        "owner": "root",
+        "group": "sambashare",
+        "mode": "2770"
+      }
+    ],
+    "manage_firewall": false
+  },
+  "happier": {
+    "enabled": false,
+    "installer": "/absolute/path/to/UbuntuTweakTool/installers/happier/install-happier.sh",
+    "user": "your-local-user",
+    "mode": "no-container",
+    "profile": "/home/your-local-user/.claude-code-env",
+    "with_extra_clis": false,
+    "skip_pair": true
+  }
+}

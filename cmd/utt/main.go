@@ -10,35 +10,43 @@ import (
 	"os"
 	"strings"
 
+	"github.com/potterwhite/ubuntutweaktool/internal/catalog"
 	"github.com/potterwhite/ubuntutweaktool/internal/dpkg"
 	"github.com/potterwhite/ubuntutweaktool/internal/hostconfig"
 	"github.com/potterwhite/ubuntutweaktool/internal/module"
 	"github.com/potterwhite/ubuntutweaktool/internal/modules/aptmirror"
 	"github.com/potterwhite/ubuntutweaktool/internal/modules/aptupgrade"
 	"github.com/potterwhite/ubuntutweaktool/internal/modules/basepackages"
+	"github.com/potterwhite/ubuntutweaktool/internal/modules/desktoppackages"
+	"github.com/potterwhite/ubuntutweaktool/internal/modules/fcitxenv"
+	"github.com/potterwhite/ubuntutweaktool/internal/modules/fstab"
 	"github.com/potterwhite/ubuntutweaktool/internal/modules/grubcmdline"
+	"github.com/potterwhite/ubuntutweaktool/internal/modules/happier"
 	"github.com/potterwhite/ubuntutweaktool/internal/modules/rtc"
+	"github.com/potterwhite/ubuntutweaktool/internal/modules/samba"
 	"github.com/potterwhite/ubuntutweaktool/internal/modules/timezone"
+	"github.com/potterwhite/ubuntutweaktool/internal/modules/ubuntupro"
 	"github.com/potterwhite/ubuntutweaktool/internal/modules/unattendedupgrades"
 	"github.com/potterwhite/ubuntutweaktool/internal/platform"
 	"github.com/potterwhite/ubuntutweaktool/internal/profile"
 	"github.com/potterwhite/ubuntutweaktool/internal/system"
+	"github.com/potterwhite/ubuntutweaktool/internal/version"
 )
-
-const version = "0.2.0-dev" // x-release-please-version
 
 var geteuid = os.Geteuid
 
 const usage = `Usage:
+  utt list [--profile NAME|PROFILE.json --config HOST.json]
   utt info
+  utt version
 
-  utt plan   MODULE [--target VALUE]
-  utt apply  MODULE [--target VALUE] [--yes]
-  utt verify MODULE [--target VALUE]
+  utt plan   MODULE [--target VALUE] [--config HOST.json]
+  utt apply  MODULE [--target VALUE] [--config HOST.json] [--yes]
+  utt verify MODULE [--target VALUE] [--config HOST.json]
 
-  utt plan   --profile base --config HOST.json
-  utt apply  --profile base --config HOST.json [--yes]
-  utt verify --profile base --config HOST.json
+  utt plan   --profile base|desktop|personal|personal-desktop --config HOST.json
+  utt apply  --profile base|desktop|personal|personal-desktop --config HOST.json [--yes]
+  utt verify --profile base|desktop|personal|personal-desktop --config HOST.json
 
 Modules:
   timezone              --target IANA_ZONE
@@ -46,22 +54,18 @@ Modules:
   apt-mirror            --target https://mirror.example/ubuntu/
   apt-upgrade           no target
   base-packages         no target
-  unattended-upgrades   --target install|remove
+  desktop-packages      no target; requires an installed desktop meta package
+  fcitx5-environment    no target; desktop only
   grub-cmdline          --target "KERNEL_ARGS" (use --target= for empty)
+  unattended-upgrades   --target install|remove
+  fstab                 no target; reads mounts from --config
+  samba                 no target; reads shares/users/directories from --config
+  ubuntu-pro            manual authorization guidance only
+  happier               no target; reads installer/user/mode from --config
 
-Host config JSON:
-  {"timezone":"Asia/Hong_Kong","rtc":"utc","apt_mirror":"https://mirror.example/ubuntu/"}
+Run 'utt list' for profile membership and command guidance.
+Host config JSON contains machine values, never Samba passwords or Pro tokens.
 `
-
-var knownModules = map[string]bool{
-	"timezone":            true,
-	"rtc":                 true,
-	"apt-mirror":          true,
-	"apt-upgrade":         true,
-	"base-packages":       true,
-	"unattended-upgrades": true,
-	"grub-cmdline":        true,
-}
 
 type plannedChange struct {
 	mod    module.Module
@@ -80,14 +84,44 @@ type freshPlanBeforeApply interface {
 	FreshPlanBeforeApply() bool
 }
 
+type rootRequirement interface {
+	RequiresRoot() bool
+}
+
+type manualOnly interface {
+	ManualOnly() bool
+}
+
+type usageError struct {
+	err error
+}
+
+func (e *usageError) Error() string { return e.err.Error() }
+func (e *usageError) Unwrap() error { return e.err }
+
+func usagef(format string, args ...any) error {
+	return &usageError{err: fmt.Errorf(format, args...)}
+}
+
+func asUsage(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &usageError{err: err}
+}
+
 func main() {
-	if len(os.Args) == 2 && (os.Args[1] == "--version" || os.Args[1] == "-v") {
-		fmt.Printf("utt %s\n", version)
+	if len(os.Args) == 2 && (os.Args[1] == "--version" || os.Args[1] == "-v" || os.Args[1] == "version") {
+		fmt.Printf("utt %s\n", version.Version)
 		return
 	}
 
 	if err := run(context.Background(), os.Args[1:], os.Stdin, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "utt: %v\n", err)
+		var usage *usageError
+		if errors.As(err, &usage) {
+			os.Exit(2)
+		}
 		os.Exit(1)
 	}
 }
@@ -95,19 +129,22 @@ func main() {
 func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
 	if len(args) > 0 && args[0] == "info" {
 		if len(args) != 1 {
-			return fmt.Errorf("info does not accept arguments")
+			return usagef("info does not accept arguments")
 		}
 		return runInfo(ctx, stdout)
 	}
+	if len(args) > 0 && args[0] == "list" {
+		return runList(ctx, args[1:], stdout)
+	}
 	if len(args) < 2 {
 		fmt.Fprint(stdout, usage)
-		return fmt.Errorf("missing action or module")
+		return usagef("missing action or module")
 	}
 
 	action := args[0]
 	if action != "plan" && action != "apply" && action != "verify" {
 		fmt.Fprint(stdout, usage)
-		return fmt.Errorf("unknown action %q", action)
+		return usagef("unknown action %q", action)
 	}
 
 	if isProfileRequest(args[1]) {
@@ -115,20 +152,30 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 	}
 
 	moduleName := args[1]
-	if !knownModules[moduleName] {
-		return fmt.Errorf("unknown module %q", moduleName)
+	if !catalog.IsKnown(moduleName) {
+		return usagef("unknown module %q; run 'utt list'", moduleName)
 	}
 
 	flags := flag.NewFlagSet(action+" "+moduleName, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	target := flags.String("target", "", "module target value")
+	configPath := flags.String("config", "", "machine-specific JSON config")
 	yes := flags.Bool("yes", false, "skip apply confirmation")
 
 	if err := flags.Parse(args[2:]); err != nil {
-		return err
+		return asUsage(err)
 	}
 	if flags.NArg() != 0 {
-		return fmt.Errorf("unexpected arguments: %s", strings.Join(flags.Args(), " "))
+		return usagef("unexpected arguments: %s", strings.Join(flags.Args(), " "))
+	}
+
+	config := hostconfig.Config{}
+	if *configPath != "" {
+		var err error
+		config, err = hostconfig.Load(*configPath)
+		if err != nil {
+			return asUsage(err)
+		}
 	}
 
 	targetSet := false
@@ -138,17 +185,17 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		}
 	})
 	if moduleName == "grub-cmdline" && !targetSet {
-		return fmt.Errorf("--target is required for grub-cmdline; use --target= for an empty value")
+		return usagef("--target is required for grub-cmdline; use --target= for an empty value")
 	}
 	if targetRequired(moduleName) && strings.TrimSpace(*target) == "" {
-		return fmt.Errorf("--target is required for %s", moduleName)
+		return usagef("--target is required for %s", moduleName)
 	}
 	if !targetRequired(moduleName) && moduleName != "grub-cmdline" && targetSet {
-		return fmt.Errorf("--target is not valid for %s", moduleName)
+		return usagef("--target is not valid for %s", moduleName)
 	}
 
 	runner := system.ExecRunner{}
-	mod, err := newModule(moduleName, *target, runner)
+	mod, err := newModule(moduleName, *target, config, runner)
 	if err != nil {
 		return err
 	}
@@ -186,22 +233,22 @@ func runProfile(
 	yes := flags.Bool("yes", false, "skip apply confirmation")
 
 	if err := flags.Parse(args); err != nil {
-		return err
+		return asUsage(err)
 	}
 	if flags.NArg() != 0 {
-		return fmt.Errorf("unexpected arguments: %s", strings.Join(flags.Args(), " "))
+		return usagef("unexpected arguments: %s", strings.Join(flags.Args(), " "))
 	}
 
-	moduleNames, err := profile.Modules(*profileName)
+	moduleNames, err := resolveProfileModules(*profileName)
 	if err != nil {
-		return err
+		return asUsage(err)
 	}
 
 	config := hostconfig.Config{}
 	if *configPath != "" {
 		config, err = hostconfig.Load(*configPath)
 		if err != nil {
-			return err
+			return asUsage(err)
 		}
 	}
 	setFlags := make(map[string]bool)
@@ -218,18 +265,38 @@ func runProfile(
 		config.APTMirror = *mirrorOverride
 	}
 
-	runner := system.ExecRunner{}
-	modules := make([]module.Module, 0, len(moduleNames))
-	for _, moduleName := range moduleNames {
-		target := profileTarget(moduleName, config)
-		mod, err := newModule(moduleName, target, runner)
-		if err != nil {
-			return err
-		}
-		modules = append(modules, mod)
+	modules, err := buildModules(moduleNames, config, system.ExecRunner{})
+	if err != nil {
+		return err
 	}
 
 	return runAction(ctx, action, modules, stdin, stdout, *yes, true)
+}
+
+func resolveProfileModules(value string) ([]string, error) {
+	if profile.LooksLikeFile(value) {
+		return profile.LoadFile(value)
+	}
+	return profile.Modules(value)
+}
+
+func buildModules(moduleNames []string, config hostconfig.Config, runner module.Runner) ([]module.Module, error) {
+	modules := make([]module.Module, 0, len(moduleNames))
+	for _, moduleName := range moduleNames {
+		if moduleName == "grub-cmdline" || moduleName == "unattended-upgrades" {
+			return nil, usagef(
+				"%s requires an explicit --target and cannot be selected through a profile; run it directly",
+				moduleName,
+			)
+		}
+		target := profileTarget(moduleName, config)
+		mod, err := newModule(moduleName, target, config, runner)
+		if err != nil {
+			return nil, fmt.Errorf("configure %s: %w", moduleName, err)
+		}
+		modules = append(modules, mod)
+	}
+	return modules, nil
 }
 
 func profileTarget(moduleName string, config hostconfig.Config) string {
@@ -245,7 +312,7 @@ func profileTarget(moduleName string, config hostconfig.Config) string {
 	}
 }
 
-func newModule(name, target string, runner module.Runner) (module.Module, error) {
+func newModule(name, target string, config hostconfig.Config, runner module.Runner) (module.Module, error) {
 	switch name {
 	case "timezone":
 		return timezone.New(target, runner)
@@ -265,13 +332,94 @@ func newModule(name, target string, runner module.Runner) (module.Module, error)
 			return nil, err
 		}
 		return basepackages.New(info, runner)
+	case "desktop-packages":
+		info, err := platform.ReadOSRelease("/etc/os-release")
+		if err != nil {
+			return nil, err
+		}
+		return desktoppackages.New(info, runner, desktoppackages.Options{})
+	case "fcitx5-environment":
+		return fcitxenv.New(runner, fcitxenv.Options{Enabled: config.Desktop.FcitxEnvironment}), nil
 	case "unattended-upgrades":
 		return unattendedupgrades.New(target, runner)
 	case "grub-cmdline":
 		return grubcmdline.New(target, runner, grubcmdline.Options{})
+	case "fstab":
+		return fstab.New(config.Mounts, runner, fstab.Options{})
+	case "samba":
+		return samba.New(config.Samba, runner, samba.Options{})
+	case "ubuntu-pro":
+		return ubuntupro.New(), nil
+	case "happier":
+		return happier.New(config.Happier, runner, happier.Options{})
 	default:
 		return nil, fmt.Errorf("unknown module %q", name)
 	}
+}
+
+func runList(ctx context.Context, args []string, stdout io.Writer) error {
+	flags := flag.NewFlagSet("list", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	profileName := flags.String("profile", "", "built-in profile name or external JSON path")
+	configPath := flags.String("config", "", "machine-specific JSON config")
+	if err := flags.Parse(args); err != nil {
+		return asUsage(err)
+	}
+	if flags.NArg() != 0 {
+		return usagef("unexpected arguments: %s", strings.Join(flags.Args(), " "))
+	}
+
+	if *profileName == "" {
+		if *configPath != "" {
+			return usagef("--config requires --profile for live status; run 'utt list' alone for the catalog")
+		}
+		fmt.Fprintln(stdout, "profiles:")
+		for _, name := range profile.Names() {
+			modules, _ := profile.Modules(name)
+			fmt.Fprintf(stdout, "  %-17s %s\n", name, strings.Join(modules, " -> "))
+		}
+		fmt.Fprintln(stdout, "\nmodules:")
+		for _, item := range catalog.All() {
+			target := "no target"
+			if item.Target != "" {
+				target = "--target " + item.Target
+			}
+			fmt.Fprintf(stdout, "  %-22s %s [%s]\n", item.Name, item.Summary, target)
+		}
+		fmt.Fprintln(stdout, "\nUse 'utt plan --profile NAME --config HOST.json' for the full live plan, or 'utt list --profile NAME --config HOST.json' for concise status.")
+		return nil
+	}
+
+	moduleNames, err := resolveProfileModules(*profileName)
+	if err != nil {
+		return asUsage(err)
+	}
+	config := hostconfig.Config{}
+	if *configPath != "" {
+		config, err = hostconfig.Load(*configPath)
+		if err != nil {
+			return asUsage(err)
+		}
+	}
+	modules, err := buildModules(moduleNames, config, system.ExecRunner{})
+	if err != nil {
+		return err
+	}
+	plans, err := planAll(ctx, modules)
+	if err != nil {
+		return err
+	}
+	for _, planned := range plans {
+		status := "ok"
+		if planned.change.Needed {
+			status = "change"
+		}
+		if manual, ok := planned.mod.(manualOnly); ok && manual.ManualOnly() {
+			status = "manual"
+		}
+		fmt.Fprintf(stdout, "[%s] %s: %s\n", status, planned.mod.Name(), planned.change.Current)
+	}
+	return nil
 }
 
 func runInfo(ctx context.Context, stdout io.Writer) error {
@@ -383,6 +531,16 @@ func printChange(out io.Writer, change module.Change) {
 	if change.Needed && change.NeedsReboot {
 		fmt.Fprintln(out, "reboot: required before final runtime verification")
 	}
+	for _, step := range change.Guidance {
+		fmt.Fprintf(out, "manual: %s\n", step)
+	}
+}
+
+func requiresRoot(mod module.Module) bool {
+	if requirement, ok := mod.(rootRequirement); ok {
+		return requirement.RequiresRoot()
+	}
+	return true
 }
 
 func applyModules(
@@ -412,7 +570,14 @@ func applyModules(
 		return verifyAll(ctx, modules, stdout)
 	}
 
-	if geteuid() != 0 {
+	rootNeeded := false
+	for _, planned := range plans {
+		if planned.change.Needed && requiresRoot(planned.mod) {
+			rootNeeded = true
+			break
+		}
+	}
+	if rootNeeded && geteuid() != 0 {
 		return fmt.Errorf("applying this plan requires root; rerun with sudo")
 	}
 
@@ -465,6 +630,9 @@ func applyModules(
 		}
 
 		if planned.change.Needed {
+			if requiresRoot(planned.mod) && geteuid() != 0 {
+				return fmt.Errorf("apply %s requires root; rerun with sudo", planned.mod.Name())
+			}
 			if err := planned.mod.Apply(ctx, planned.change); err != nil {
 				return fmt.Errorf("apply %s: %w", planned.mod.Name(), err)
 			}
@@ -477,7 +645,7 @@ func applyModules(
 		if err := planned.mod.Verify(ctx); err != nil {
 			return fmt.Errorf("verify %s after apply: %w", planned.mod.Name(), err)
 		}
-		fmt.Fprintf(stdout, "verified: %s\n", planned.mod.Name())
+		printVerified(stdout, planned.mod)
 		if notifier, ok := planned.mod.(rebootNotifier); ok {
 			fmt.Fprintf(stdout, "reboot: %s\n", notifier.RebootNotice())
 		}
@@ -491,13 +659,26 @@ func verifyAll(ctx context.Context, modules []module.Module, stdout io.Writer) e
 		if err := mod.Verify(ctx); err != nil {
 			return fmt.Errorf("verify %s: %w", mod.Name(), err)
 		}
-		fmt.Fprintf(stdout, "verified: %s matches requested state\n", mod.Name())
+		printVerified(stdout, mod)
 		if notifier, ok := mod.(rebootNotifier); ok {
 			fmt.Fprintf(stdout, "reboot: %s\n", notifier.RebootNotice())
 		}
 	}
 
 	return nil
+}
+
+func printVerified(out io.Writer, mod module.Module) {
+	if manual, ok := mod.(manualOnly); ok && manual.ManualOnly() {
+		fmt.Fprintf(out, "manual-only: %s makes no automatic attachment claim\n", mod.Name())
+	} else {
+		fmt.Fprintf(out, "verified: %s matches requested state\n", mod.Name())
+	}
+	if guide, ok := mod.(module.ManualSteps); ok {
+		for _, step := range guide.ManualSteps() {
+			fmt.Fprintf(out, "manual: %s\n", step)
+		}
+	}
 }
 
 func confirm(reader *bufio.Reader, stdout io.Writer) (bool, error) {

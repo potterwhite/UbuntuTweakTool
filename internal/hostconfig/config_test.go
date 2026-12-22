@@ -43,3 +43,39 @@ func TestMultipleJSONValuesAreRejected(t *testing.T) {
 		t.Fatal("Load accepted multiple JSON values")
 	}
 }
+
+func TestSecretFieldsAreRejected(t *testing.T) {
+	tests := []string{
+		`{"samba_password":"secret"}`,
+		`{"pro_token":"secret"}`,
+		`{"happier_token":"secret"}`,
+		`{"samba":{"password":"secret","shares":[]}}`,
+		`{"happier":{"enabled":true,"api_token":"secret"}}`,
+	}
+	for _, content := range tests {
+		if _, err := Load(writeConfig(t, content)); err == nil {
+			t.Fatalf("Load accepted secret-bearing config: %s", content)
+		}
+	}
+}
+
+func TestPersonalMachineValuesLoad(t *testing.T) {
+	path := writeConfig(t, `{
+  "timezone":"Asia/Hong_Kong",
+  "mounts":[{"uuid":"11111111-1111-1111-1111-111111111111","target":"/mnt/data","fstype":"ext4"}],
+  "samba":{
+    "shares":[{"name":"data","path":"/mnt/data","valid_users":["@sambashare"]}],
+    "groups":[{"name":"sambashare","create":true}],
+    "users":[{"name":"james","groups":["sambashare"]}],
+    "directories":[{"path":"/mnt/data","group":"sambashare","mode":"2775"}]
+  },
+  "happier":{"enabled":false,"installer":"/opt/utt/install-happier.sh","skip_pair":true}
+}`)
+	config, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(config.Mounts) != 1 || config.Samba == nil || len(config.Samba.Shares) != 1 || config.Happier == nil {
+		t.Fatalf("personal values did not decode: %+v", config)
+	}
+}

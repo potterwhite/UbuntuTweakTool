@@ -1,5 +1,11 @@
 {
   "timezone": "Etc/UTC",
   "rtc": "utc",
-  "apt_mirror": "http://archive.ubuntu.com/ubuntu/"
+  "apt_mirror": "http://archive.ubuntu.com/ubuntu/",
+  "desktop": {
+    "fcitx_environment": true
+  },
+  "mounts": [],
+  "samba": null,
+  "happier": null
 }
