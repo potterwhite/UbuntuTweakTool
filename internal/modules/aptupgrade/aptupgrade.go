@@ -33,14 +33,32 @@ func (c counts) needed() bool {
 	return c.upgraded > 0 || c.newlyInstall > 0 || c.toRemove > 0
 }
 
+type heldBackPackagesError struct {
+	count int
+}
+
+func (e *heldBackPackagesError) Error() string {
+	return fmt.Sprintf(`%d held/not upgraded package(s)
+
+Reason:
+  apt-get upgrade can keep packages back when the upgrade needs new dependencies.
+  UTT does not run full-upgrade or remove packages automatically.
+
+Check:
+  1. apt list --upgradable
+  2. apt-get -s full-upgrade
+
+Next:
+  1. Review the simulated full-upgrade.
+  2. Resolve the held packages manually.
+  3. Rerun the UTT command.`, e.count)
+}
+
 func heldBackError(c counts) error {
 	if c.notUpgraded == 0 {
 		return nil
 	}
-	return fmt.Errorf(
-		"apt reports %d held/not upgraded package(s); UTT will not silently claim success or run full-upgrade/removals automatically; inspect `apt list --upgradable` and `apt-get -s full-upgrade`, then resolve the held packages manually",
-		c.notUpgraded,
-	)
+	return &heldBackPackagesError{count: c.notUpgraded}
 }
 
 type Options struct {

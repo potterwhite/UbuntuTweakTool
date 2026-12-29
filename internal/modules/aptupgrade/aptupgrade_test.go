@@ -200,6 +200,14 @@ func TestHeldBackPackagesBlockPlanAndVerify(t *testing.T) {
 		!strings.Contains(err.Error(), "full-upgrade") {
 		t.Fatalf("Plan error = %v, want explicit held-back manual blocker", err)
 	}
+	for _, want := range []string{"Reason:", "Check:", "Next:", "  1. ", "  2. "} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("Plan error %q does not contain structured section %q", err, want)
+		}
+	}
+	if strings.Contains(err.Error(), "; UTT will not") {
+		t.Fatalf("Plan error still uses the old compressed long sentence: %v", err)
+	}
 	if err := mod.Verify(context.Background()); err == nil ||
 		!strings.Contains(err.Error(), "held/not upgraded") {
 		t.Fatalf("Verify error = %v, want held-back failure", err)
