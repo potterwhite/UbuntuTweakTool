@@ -1,79 +1,180 @@
 # UbuntuTweakTool
 
-UTT is a modular Ubuntu host configuration and recovery engine written in Go. It plans changes before execution, asks for one confirmation, applies only needed work, and verifies the resulting system state.
+UbuntuTweakTool（UTT）是一个用 Go 编写的 Ubuntu 主机配置与恢复引擎。
 
-> **Validation status:** the Server 24.04 disposable-VM acceptance covered CLI behavior, base, fstab, and Samba. Desktop/fcitx5, full Happier/OAuth, Ubuntu Pro attachment, and several cross-machine/recovery edges remain unvalidated. See [`2nd_docs/3rd_MANUAL-ACCEPTANCE.md`](2nd_docs/3rd_MANUAL-ACCEPTANCE.md) and [`4th_tests/1st_integration/README.md`](4th_tests/1st_integration/README.md).
+它把装机后的常见操作拆成可检查的模块，例如：
 
-## 1. First entry
+1. APT 镜像与软件包。
+2. 时区与 RTC。
+3. 桌面与输入法。
+4. fstab、Samba、Ubuntu Pro、Happier。
 
-If the root `./utt` binary already exists:
+执行顺序固定为：
 
-```bash
-./utt --help
-./utt init
+```text
+plan → apply → verify
 ```
 
-After a fresh clone, rebuild it from the moved Go entry:
+也就是：
+
+1. 先计划。
+2. 再执行。
+3. 最后验证。
+
+> **当前状态：** 已在 Ubuntu 24.04 Server 一次性 VM 中验证基础流程、fstab 和 Samba 的部分路径。桌面、完整 Happier/OAuth、Ubuntu Pro、跨机访问和部分恢复场景仍未完成真实验收。
+
+---
+
+## 1. 第一次使用：从这里开始
+
+如果你是第一次接触 UTT，不要先读 Go 源码。
+
+按下面顺序走：
+
+1. 读入门文档：[`2nd_docs/1st_START-HERE.md`](2nd_docs/1st_START-HERE.md)
+2. 在安全环境中生成配置：
+
+   ```bash
+   ./utt init
+   ```
+
+   想先接受默认值，可以运行：
+
+   ```bash
+   ./utt init --defaults
+   ```
+3. 先做只读计划：
+
+   ```bash
+   ./utt plan --profile base --config host.json
+   ```
+4. 真正修改系统前，先读：
+   [`2nd_docs/2nd_TRY-IT.md`](2nd_docs/2nd_TRY-IT.md)
+
+> **安全提醒：** `apply` 会修改系统。第一次验收请使用一次性 VM、测试机或可恢复环境，不要直接在日常主力机上尝试 personal profile。
+
+---
+
+## 2. 没有 `utt` 二进制时
+
+新克隆的仓库可能没有根目录 `./utt`。
+
+在仓库根目录运行：
 
 ```bash
 /usr/local/go/bin/go build -trimpath -o utt ./1st_src/1st_utt/cmd/utt
+```
+
+如果 `go` 已在 `PATH` 中，可以简化为：
+
+```bash
+go build -trimpath -o utt ./1st_src/1st_utt/cmd/utt
+```
+
+查看顶层帮助：
+
+```bash
 ./utt --help
 ```
 
-## 2. Read documents in this order
+---
 
-1. [`2nd_docs/1st_START-HERE.md`](2nd_docs/1st_START-HERE.md) — concepts and first-run flow.
-2. [`2nd_docs/2nd_TRY-IT.md`](2nd_docs/2nd_TRY-IT.md) — short command walkthrough.
-3. [`2nd_docs/3rd_MANUAL-ACCEPTANCE.md`](2nd_docs/3rd_MANUAL-ACCEPTANCE.md) — disposable-VM acceptance.
-4. [`2nd_docs/4th_COMMAND-REFERENCE.md`](2nd_docs/4th_COMMAND-REFERENCE.md) — full reference, moved from the old root README.
-5. [`2nd_docs/5th_REPOSITORY-MAP.md`](2nd_docs/5th_REPOSITORY-MAP.md) — where old Bash/Python tools now live.
-6. [`2nd_docs/6th_LEGACY-MIGRATION.md`](2nd_docs/6th_LEGACY-MIGRATION.md) — old UbuntuTweakTool feature disposition.
-7. [`2nd_docs/7th_RECOVERY.md`](2nd_docs/7th_RECOVERY.md) — backups, resume, and recovery boundaries.
+## 3. 文档地图
 
-## 3. Repository tree
+| 顺序 | 文档                                                             | 适合什么时候读                                                 |
+| ---- | ---------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1    | [`1st_START-HERE.md`](2nd_docs/1st_START-HERE.md)               | 第一次使用。理解 module、profile、配置文件和 plan/apply/verify |
+| 2    | [`2nd_TRY-IT.md`](2nd_docs/2nd_TRY-IT.md)                       | 想立刻在 VM 或测试机上走一遍                                   |
+| 3    | [`3rd_MANUAL-ACCEPTANCE.md`](2nd_docs/3rd_MANUAL-ACCEPTANCE.md) | 想做人工验收并记录结果                                         |
+| 4    | [`4th_COMMAND-REFERENCE.md`](2nd_docs/4th_COMMAND-REFERENCE.md) | 查完整命令、参数、profile、模块边界和风险                      |
+| 5    | [`5th_REPOSITORY-MAP.md`](2nd_docs/5th_REPOSITORY-MAP.md)       | 想知道旧 Bash/Python 脚本现在在哪里                            |
+| 6    | [`6th_LEGACY-MIGRATION.md`](2nd_docs/6th_LEGACY-MIGRATION.md)   | 想查旧功能是否已迁移、如何迁移                                 |
+| 7    | [`7th_RECOVERY.md`](2nd_docs/7th_RECOVERY.md)                   | 需要备份、回滚、恢复或理解恢复边界                             |
+| 归档 | [`8th_README-EN.md`](2nd_docs/8th_README-EN.md)                 | 旧版英文根 README，保留原始完整参考内容                        |
+
+---
+
+## 4. 仓库大类
+
+根目录只保留“物品类型”级别的大分类：
 
 ```text
 UbuntuTweakTool/
-├── utt                              # local compiled entry; ignored by Git
-├── 1st_src/                         # all source code and wrapped installers
-│   ├── 1st_utt/                     # Go implementation of the utt command
-│   │   ├── cmd/utt/                 # CLI entry point
-│   │   └── internal/                # modules, profiles, config, platform code
-│   ├── 2nd_bash/                    # retained standalone Bash tools and legacy UTT
-│   ├── 3rd_python/                  # retained standalone Python tools
-│   └── 4th_installers/happier/      # installer wrapped by the Happier module
-├── 2nd_docs/                        # numbered reading order and reference docs
-├── 3rd_configs/                     # configuration artifacts
-│   ├── 1st_examples/                # host JSON and external profile examples
-│   └── 2nd_systemd/                 # systemd unit templates
-├── 4th_tests/                       # test matrices and integration evidence
-│   └── 1st_integration/
-├── .github/                         # GitHub workflow entry; path is fixed by GitHub
-├── go.mod                           # Go module root; path is fixed by Go tooling
-├── release-please-config.json       # release tool entry; path is fixed by workflow
-├── .release-please-manifest.json
-├── CHANGELOG.md
+├── 1st_src/        # 源码、旧脚本、Python 工具、安装器
+├── 2nd_docs/       # 中文入门、验收、参考、恢复文档
+├── 3rd_configs/    # 配置示例、模板、systemd unit
+├── 4th_tests/      # 集成验收矩阵和测试记录
+├── go.mod          # Go 模块根文件
+├── CHANGELOG.md    # 版本变更记录
 └── LICENSE
 ```
 
-## 4. Numbering rules
+更细的目录说明见：
 
-1. Level 1 directories classify the artifact kind: `src`, `docs`, `configs`, `tests`.
-2. Level 2 directories classify by component, runtime, or usage domain.
-3. Go keeps canonical `cmd/` and `internal/` directory names inside `1st_src/1st_utt/` so Go tooling and import semantics remain standard.
-4. `.github/`, `go.mod`, `CHANGELOG.md`, and release-please files stay at the root because external tools require their conventional locations.
-5. Useful legacy scripts were moved, not deleted. Their map is in [`2nd_docs/5th_REPOSITORY-MAP.md`](2nd_docs/5th_REPOSITORY-MAP.md).
+```text
+2nd_docs/5th_REPOSITORY-MAP.md
+```
 
-## 5. Core commands
+---
+
+## 5. 常用命令速览
 
 ```bash
+# 生成 host.json
 ./utt init
+
+# 查看模块和 profile
 ./utt list
 ./utt info
 
-./utt plan   --profile base --config 3rd_configs/1st_examples/host.example.json
-sudo ./utt apply --profile base --config 3rd_configs/1st_examples/host.example.json --yes
-./utt verify --profile base --config 3rd_configs/1st_examples/host.example.json
+# 只读计划
+./utt plan --profile base --config host.json
+
+# 执行和验证
+# 请先确认环境可丢弃或可恢复
+sudo ./utt apply --profile base --config host.json --yes
+./utt verify --profile base --config host.json
 ```
 
-Do not run `apply --profile personal` on a daily-use host before reading the relevant module boundaries in the command reference.
+完整参数和模块说明：
+
+```text
+2nd_docs/4th_COMMAND-REFERENCE.md
+```
+
+---
+
+## 6. 旧脚本在哪里
+
+旧仓库中的 Bash/Python 工具没有被删除。
+
+它们分成三类：
+
+1. 已被 Go 版 UTT 吸收的主机配置能力。
+2. 仍可直接运行的独立脚本。
+3. 由 UTT 包装调用的外部安装器。
+
+具体位置和用途见：
+
+```text
+2nd_docs/5th_REPOSITORY-MAP.md
+```
+
+---
+
+## 7. 安全边界
+
+1. 不要把 Ubuntu Pro token、Samba 密码、API secret 或其他密钥写进命令行、聊天记录、Git 提交和普通文档。
+2. `1st_src/2nd_bash/gitlab-harbor-backup/` 中存在疑似敏感备份材料。不要读取、打印或粘贴其中的密钥内容。
+3. UTT 的重构不能替代凭据轮换。
+4. 未经明确授权，不要改写公开 Git 历史。
+
+---
+
+## 8. 英文旧版归档
+
+旧版英文根 README 已移动到：
+
+```text
+2nd_docs/8th_README-EN.md
+```

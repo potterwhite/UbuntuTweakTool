@@ -1,10 +1,19 @@
 # UTT 入门地图：先看懂它在做什么
 
-> 这是入门型文档，不是完整参数手册。第一次使用时按本文顺序阅读即可。
+> 这是入门型文档，不是完整参数手册。
+>
+> 第一次使用时，按本文顺序阅读即可。
+>
+> 想直接动手敲命令，读 [`2nd_TRY-IT.md`](2nd_TRY-IT.md)。
+>
+> 要在一次性 VM 里做人工验收，读 [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md)。
 
 ## 1. 一分钟理解 UTT
 
-UTT 是一个 Ubuntu 主机配置引擎。它把过去写在一个大 Bash 脚本里的操作，拆成一个个可以单独预览、执行和复查的模块。
+UTT 是一个 Ubuntu 主机配置引擎。
+
+1. 过去写在一个大 Bash 脚本里的操作，现在拆成一个个独立模块。
+2. 每个模块都可以单独预览、执行和复查。
 
 四个核心概念：
 
@@ -46,29 +55,39 @@ D --> E["再次 apply<br/>已完成项应跳过"]
 | `utt verify` | 按目标配置复查 | 通常只读 |
 | `utt apply` | 真正执行修改 | 是，需要 root 的模块会要求 sudo |
 
+看懂流向后，按你的使用场景进入第 3 节。
+
 ## 3. 第一次应该从哪个入口进入
 
 ### 3.1 人在终端前操作
 
-使用：
+**现在做什么**：在仓库根目录运行初始化命令。
 
 ```bash
 utt init
 ```
 
-它会问几个问题并生成 `host.json`。如果不想回答问题：
+**为什么**：它会问几个问题，并在当前目录生成 `host.json`。
+
+**你会看到**：四个依次出现的问题，分别关于 `Profile`、`Timezone`、`RTC`、`APT mirror`。
+
+不想回答问题时，可以一条命令接受全部默认值：
 
 ```bash
 utt init --defaults
 ```
 
-然后执行它打印出来的三条命令：
+**下一步**：执行 `utt init` 打印出来的三条命令。
 
 ```bash
 utt plan --profile base --config host.json
 sudo utt apply --profile base --config host.json --yes
 utt verify --profile base --config host.json
 ```
+
+1. 三条命令分别对应预览、执行、复查。
+2. 每个问题该怎么回答，见第 4 节。
+3. 第一次真正执行 `apply`，建议放在一次性 Ubuntu VM 里，步骤见 [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md)。
 
 ### 3.2 只想在自己电脑上看，不想改系统
 
@@ -82,7 +101,9 @@ utt plan timezone --target Asia/Hong_Kong
 utt list --profile base --config 3rd_configs/1st_examples/host.example.json
 ```
 
-不要在日常主机上直接执行 `sudo utt apply --profile personal`。
+**你会看到**：命令摘要、profile 和模块列表、系统信息、一份只读计划。
+
+**注意**：不要在日常主机上直接执行 `sudo utt apply --profile personal`。
 
 ### 3.3 给脚本、AI Agent 或其他工具调用
 
@@ -98,13 +119,18 @@ utt list --profile base --config 3rd_configs/1st_examples/host.example.json
 
 | 退出码 | 含义 |
 |---|---|
-| `0` | 成功；`plan` 有变更待执行也算成功 |
+| `0` | 成功。`plan` 有变更待执行也算成功 |
 | `1` | 探测、执行、验证或运行时失败 |
 | `2` | 命令语法、未知模块/profile、配置 JSON 或外部 profile 用法错误 |
 
-目前还没有稳定的机器可读 JSON 输出契约。外部程序不要解析人类可读文本，应优先使用退出码和明确命令。
+目前还没有稳定的机器可读 JSON 输出契约。
+
+1. 外部程序不要解析人类可读文本。
+2. 应优先使用退出码和明确命令。
 
 ## 4. `utt init` 的问题应该怎么回答
+
+第一次验收全部按 Enter 也可以，默认值见下面各小节。
 
 ### 4.1 Profile
 
@@ -117,11 +143,15 @@ utt list --profile base --config 3rd_configs/1st_examples/host.example.json
 | `3` 或 `personal` | `personal` | `base` 加 fstab、Samba、Ubuntu Pro、Happier |
 | `4` 或 `personal-desktop` | `personal-desktop` | 桌面和个人功能的组合 |
 
-第一次验收建议只选 `base`。
+建议：第一次验收只选 `base`。
 
 ### 4.2 Timezone
 
-必须是 IANA 时区名，不能输入 `hongkong`、`HongKong` 或 `Hong Kong` 这类自然语言。
+必须是 IANA 时区名。
+
+1. 不能输入 `hongkong`。
+2. 不能输入 `HongKong`。
+3. 不能输入 `Hong Kong` 这类自然语言。
 
 常用值：
 
@@ -154,7 +184,7 @@ local
 选择建议：
 
 1. 普通 Ubuntu、服务器、云主机：用 `utc`。
-2. Windows/Ubuntu 双系统且需要 Windows 与 Ubuntu 都显示本地时间：才考虑 `local`。
+2. Windows/Ubuntu 双系统，且需要 Windows 与 Ubuntu 都显示本地时间：才考虑 `local`。
 
 ### 4.4 APT mirror
 
@@ -171,13 +201,15 @@ https://mirrors.ustc.edu.cn/ubuntu/
 https://mirrors.aliyun.com/ubuntu/
 ```
 
+使用要点：
+
 1. x86 常见云镜像默认使用 `archive.ubuntu.com`。
 2. ARM 常见路径是 `ubuntu-ports`。
 3. URL 中不要放用户名、密码、token、查询参数或 fragment。
 
 ## 5. Profile 和模块到底是什么关系
 
-当前内置 profile 的真实顺序在 `1st_src/1st_utt/internal/profile/profile.go`：
+当前内置 profile 的真实顺序写在 [`1st_src/1st_utt/internal/profile/profile.go`](../1st_src/1st_utt/internal/profile/profile.go)：
 
 ```text
 base:
@@ -202,22 +234,27 @@ personal-desktop:
 
 ## 6. 为什么屏幕上会出现 `skip`、`change`、`manual`
 
+常见状态词：
+
 1. `skip` 或 `already correct`：当前系统已经符合目标，不需要修改。
 2. `change`：当前状态和目标不同，`apply` 时会处理。
 3. `pending`：还需要完成某些工作，例如安装缺失软件包或刷新 APT 索引。
 4. `manual`：UTT 不能安全代做，例如输入 Samba 密码、执行 Ubuntu Pro 授权、完成 Happier OAuth。
 
-UTT 不会把“命令执行过”当成成功；每个模块都要有独立的 `Verify`。
+注意：UTT 不会把“命令执行过”当成成功。
+
+1. 每个模块在 `apply` 后都要有独立的 `Verify`。
+2. 所以 `apply` 结束后还要运行 `utt verify`。
 
 ## 7. 遇到报错先看什么
 
-按这个顺序：
+按这个顺序排查：
 
 1. 报错标题：是语法错误、配置错误，还是系统状态阻止继续。
 2. `Reason`：为什么停止。
 3. `Check`：可以运行哪些只读命令确认。
 4. `Next`：下一步应该人工处理什么。
-5. `2nd_docs/7th_RECOVERY.md`：失败后如何重跑、备份在哪里、哪些内容不能自动回滚。
+5. 恢复文档 [`7th_RECOVERY.md`](7th_RECOVERY.md)：失败后如何重跑、备份在哪里、哪些内容不能自动回滚。
 
 文件备份位置：
 
@@ -226,23 +263,29 @@ UTT 不会把“命令执行过”当成成功；每个模块都要有独立的 
 /var/backups/utt/index.jsonl
 ```
 
-注意：文件备份不等于软件包、用户组、服务、挂载状态的完整回滚。
+注意：文件备份不等于完整回滚。
+
+1. 软件包的安装和升级不能靠备份目录撤销。
+2. 用户组、服务、挂载状态也不能靠备份目录自动恢复。
 
 ## 8. 推荐阅读顺序
 
 1. 本文：建立整体心智模型。
-2. `2nd_docs/2nd_TRY-IT.md`：第一次命令体验。
-3. `2nd_docs/3rd_MANUAL-ACCEPTANCE.md`：一次性 VM 人工验收步骤。
-4. `README.md`：完整命令、模块边界、退出码和兼容说明。
-5. `2nd_docs/6th_LEGACY-MIGRATION.md`：旧 `1st_src/2nd_bash/UbuntuTweakTool.sh` 的功能迁移明细。
-6. `2nd_docs/5th_REPOSITORY-MAP.md`：仓库里其余 Bash/Python 脚本现在属于什么入口。
-7. `2nd_docs/7th_RECOVERY.md`：失败恢复和备份边界。
+2. [`2nd_TRY-IT.md`](2nd_TRY-IT.md)：第一次命令体验。
+3. [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md)：一次性 VM 人工验收步骤。
+4. 根目录 [`README.md`](../README.md)：仓库中文门面和文档地图。
+5. [`4th_COMMAND-REFERENCE.md`](4th_COMMAND-REFERENCE.md)：完整命令、模块边界、退出码和兼容说明。
+6. [`6th_LEGACY-MIGRATION.md`](6th_LEGACY-MIGRATION.md)：旧 [`1st_src/2nd_bash/UbuntuTweakTool.sh`](../1st_src/2nd_bash/UbuntuTweakTool.sh) 的功能迁移明细。
+7. [`5th_REPOSITORY-MAP.md`](5th_REPOSITORY-MAP.md)：仓库里其余 Bash/Python 脚本现在属于什么入口。
+8. [`7th_RECOVERY.md`](7th_RECOVERY.md)：失败恢复和备份边界。
+9. 旧版英文根 README 归档在 [`8th_README-EN.md`](8th_README-EN.md)。
 
 ## 9. 旧 Bash/Python 脚本是不是都进入 `utt` 了
 
 没有。
 
-1. 只有旧的 `1st_src/2nd_bash/UbuntuTweakTool.sh` 是 UTT 的前身，其中的系统配置功能被拆成 Go 模块。
-2. 下载、视频转码、媒体处理、硬件监控、Git 工具、Python 转换器等脚本仍然是独立工具。
-3. 它们没有被删除，也没有全部变成 `utt` 子命令。
-4. 完整分类见 `2nd_docs/5th_REPOSITORY-MAP.md`。
+1. 只有旧的 `1st_src/2nd_bash/UbuntuTweakTool.sh` 是 UTT 的前身。
+2. 其中的系统配置功能被拆成 Go 模块。
+3. 下载、视频转码、媒体处理、硬件监控、Git 工具、Python 转换器等脚本仍然是独立工具。
+4. 它们没有被删除，也没有全部变成 `utt` 子命令。
+5. 完整分类见 [`5th_REPOSITORY-MAP.md`](5th_REPOSITORY-MAP.md)。
