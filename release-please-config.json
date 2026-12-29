@@ -6,7 +6,7 @@
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,
       "extra-files": [
-        "internal/version/version.go"
+        "1st_src/1st_utt/internal/version/version.go"
       ]
     }
   }
