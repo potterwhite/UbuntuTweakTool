@@ -1,6 +1,6 @@
 # 旧 Bash 功能迁移清单
 
-对照对象：[`1st_src/2nd_bash/UbuntuTweakTool.sh`](../1st_src/2nd_bash/UbuntuTweakTool.sh)。
+对照对象：[`1st_src/2nd_legacy/UbuntuTweakTool.sh`](../1st_src/2nd_legacy/UbuntuTweakTool.sh)。
 
 结论范围：
 

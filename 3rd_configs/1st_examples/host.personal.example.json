@@ -54,7 +54,7 @@
   },
   "happier": {
     "enabled": false,
-    "installer": "/absolute/path/to/UbuntuTweakTool/installers/happier/install-happier.sh",
+    "installer": "/absolute/path/to/UbuntuTweakTool/1st_src/3rd_installers/happier/install-happier.sh",
     "user": "your-local-user",
     "mode": "no-container",
     "profile": "/home/your-local-user/.claude-code-env",

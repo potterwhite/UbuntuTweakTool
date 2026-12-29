@@ -20,10 +20,13 @@ import (
 )
 
 const initUsage = `Usage:
-  utt init [--output HOST.json] [--profile NAME] [--timezone ZONE]
-           [--rtc local|utc] [--mirror URL] [--defaults] [--force]
+  utt init [--output HOST.json] [--profile NAME]
+           [--timezone ZONE] [--rtc local|utc] [--mirror URL]
+           [--defaults] [--force]
 
-Answer the short prompts to create a host config without writing JSON.
+Answer the short prompts to create a basic host config without writing JSON.
+The interactive menu covers base Ubuntu and Ubuntu desktop.
+Advanced personal profiles remain available through explicit --profile.
 Press Enter at a prompt to accept the value in brackets.
 --defaults accepts every default that was not supplied as a flag.
 Existing configs are not overwritten unless --force is explicit.
@@ -83,7 +86,7 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 		} else {
 			value, err := askInitValue(
 				reader, stdout,
-				"Profile (1=base, 2=desktop, 3=personal, 4=personal-desktop; or type the name)",
+				"Machine type (1=base Ubuntu, 2=Ubuntu desktop; advanced profiles use --profile NAME)",
 				"base",
 				normalizeInitProfile,
 			)
@@ -187,6 +190,11 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 	profileArg := *profileName
 	fmt.Fprintf(stdout, "\nCreated %s\n", *outputPath)
 	fmt.Fprintln(stdout, "No disk, Samba, Pro token, or Happier settings were guessed.")
+	if *profileName == "personal" || *profileName == "personal-desktop" {
+		fmt.Fprintln(stdout, "Note: init wrote only the basic machine fields.")
+		fmt.Fprintln(stdout, "Add mounts, Samba and Happier settings to the machine config before relying on those modules.")
+		fmt.Fprintln(stdout, "See 3rd_configs/1st_examples/host.personal.example.json and 2nd_docs/4th_COMMAND-REFERENCE.md.")
+	}
 	fmt.Fprintln(stdout, "Next commands:")
 	fmt.Fprintf(stdout, "  %s plan --profile %s --config %s\n", program, profileArg, configArg)
 	fmt.Fprintf(stdout, "  sudo %s apply --profile %s --config %s --yes\n", program, profileArg, configArg)

@@ -54,7 +54,7 @@ ssh -F /tmp/utt-manual/run/ssh_config utt-vm
 
 然后回答四个问题。第一次全部按 Enter 即可：
 
-1. `Profile`：默认 `base`。
+1. `Machine type`：默认 `base Ubuntu`。
 2. `Timezone`：默认当前时区。
 3. `RTC`：默认 `utc`。
 4. `APT mirror`：默认 Ubuntu 官方源。

@@ -10,10 +10,10 @@
 ## 1. 最重要的结论
 
 1. Go 版 `utt` 只吸收“Ubuntu 主机配置与恢复引擎”相关能力。
-2. 旧的 [`1st_src/2nd_bash/UbuntuTweakTool.sh`](../1st_src/2nd_bash/UbuntuTweakTool.sh) 是新引擎的主要迁移对象。
+2. 旧的 [`1st_src/2nd_legacy/UbuntuTweakTool.sh`](../1st_src/2nd_legacy/UbuntuTweakTool.sh) 是新引擎的主要迁移对象。
 3. 下载、转码、媒体、硬件监控、文档转换、Git 辅助等脚本仍然是独立工具。
 4. 独立脚本没有被删除，也没有全部挂到 `utt` 下面。
-5. [`1st_src/4th_installers/happier/install-happier.sh`](../1st_src/4th_installers/happier/install-happier.sh) 仍由 Happier 模块包装调用，没有被 Go 完全重写。
+5. [`1st_src/3rd_installers/happier/install-happier.sh`](../1st_src/3rd_installers/happier/install-happier.sh) 仍由 Happier 模块包装调用，没有被 Go 完全重写。
 
 ## 2. 一级目录怎么分
 
@@ -41,18 +41,48 @@ UbuntuTweakTool.git/
    1. 脚本和安装器属于源码，归入 [`1st_src/`](../1st_src/)，即旧文案中的 `src/`。
    2. systemd unit 属于配置模板，归入 [`3rd_configs/2nd_systemd/`](../3rd_configs/2nd_systemd/)，即旧文案中的 `configs/`。
 
+[`1st_src/`](../1st_src/) 内部再按产品职责分层：
+
+```text
+1st_src/
+├── 1st_utt/          # UTT 产品核心：Go CLI、模块、profile、测试
+├── 2nd_legacy/       # 旧 Bash 主脚本，只作迁移对照
+├── 3rd_installers/   # 仍被 UTT 包装调用的外部安装器
+└── 9th_toolbox/      # 与装机主线无关的独立 Bash/Python 工具
+```
+
+四类代码的运行关系：
+
+1. `1st_utt/` 是唯一的 UTT 运行时核心。
+2. `2nd_legacy/` 不会被 UTT 调用。
+3. `3rd_installers/` 只会在对应可选模块被显式配置时调用。
+4. `9th_toolbox/` 由人或其他工具直接运行，不进入 UTT profile。
+
 ## 3. 现在的三个使用层次
 
 ### 3.1 新的统一入口
 
+普通用户先运行：
+
 ```bash
+utt --help
 utt init
+```
+
+高级和自动化命令：
+
+```bash
+utt --help-all
 utt list
 utt info
 utt plan
 utt apply
 utt verify
 ```
+
+`utt --help` 只显示新手最短路径。
+
+`utt --help-all` 才显示完整模块和参数。
 
 代码入口：
 
@@ -67,9 +97,9 @@ utt verify
 例如：
 
 ```bash
-1st_src/2nd_bash/youtube-download-best.sh <URL>
-1st_src/2nd_bash/convert_2_h264.sh
-1st_src/3rd_python/excel_converter/ec-v6-markwhen.py
+1st_src/9th_toolbox/bash/youtube-download-best.sh <URL>
+1st_src/9th_toolbox/bash/convert_2_h264.sh
+1st_src/9th_toolbox/python/excel_converter/ec-v6-markwhen.py
 ```
 
 1. 这些工具不通过 `utt` 调用。
@@ -80,7 +110,7 @@ utt verify
 安装器路径：
 
 ```text
-1st_src/4th_installers/happier/install-happier.sh
+1st_src/3rd_installers/happier/install-happier.sh
 ```
 
 `happier` 模块在调用安装器前会校验：
@@ -93,11 +123,17 @@ utt verify
 
 ## 4. 旧 UbuntuTweakTool 主脚本的去向
 
+注意：下图是“旧功能迁移到哪些 Go 模块”的对照图。
+
+1. UTT 运行时不会执行 `1st_src/2nd_legacy/UbuntuTweakTool.sh`。
+2. 旧脚本只保留作行为清单和迁移证据。
+3. 真正的执行路径在 `1st_src/1st_utt/`。
+
 逐项对照见 [`2nd_docs/6th_LEGACY-MIGRATION.md`](6th_LEGACY-MIGRATION.md)。这里先给逻辑图。
 
 ```mermaid
 flowchart TD
-A["1st_src/2nd_bash/UbuntuTweakTool.sh<br/>旧交互式大脚本"] --> B["base profile"]
+A["1st_src/2nd_legacy/UbuntuTweakTool.sh<br/>旧交互式大脚本"] --> B["base profile"]
 A --> C["desktop profile"]
 A --> D["personal profile"]
 A --> E["独立可选模块"]
@@ -164,12 +200,12 @@ F --> F3["图形化 im-config 操作"]
 
 | 文件 | 现在的使用方式 |
 |---|---|
-| [`1st_src/2nd_bash/downloader.sh`](../1st_src/2nd_bash/downloader.sh) | 独立下载辅助脚本 |
-| [`1st_src/2nd_bash/youtube-download-best.sh`](../1st_src/2nd_bash/youtube-download-best.sh) | 直接传入 URL 运行 |
-| [`1st_src/2nd_bash/youtube-download-best-audio.sh`](../1st_src/2nd_bash/youtube-download-best-audio.sh) | 独立音频下载和转码脚本 |
-| [`1st_src/2nd_bash/convert_2_h264.sh`](../1st_src/2nd_bash/convert_2_h264.sh) | 独立 H.264 转码脚本 |
-| [`1st_src/2nd_bash/convert_2_h264-cuda.sh`](../1st_src/2nd_bash/convert_2_h264-cuda.sh) | 使用 CUDA 的独立转码脚本 |
-| [`1st_src/2nd_bash/convert-markdown.sh`](../1st_src/2nd_bash/convert-markdown.sh) | Markdown/Obsidian 文本批处理脚本 |
+| [`1st_src/9th_toolbox/bash/downloader.sh`](../1st_src/9th_toolbox/bash/downloader.sh) | 独立下载辅助脚本 |
+| [`1st_src/9th_toolbox/bash/youtube-download-best.sh`](../1st_src/9th_toolbox/bash/youtube-download-best.sh) | 直接传入 URL 运行 |
+| [`1st_src/9th_toolbox/bash/youtube-download-best-audio.sh`](../1st_src/9th_toolbox/bash/youtube-download-best-audio.sh) | 独立音频下载和转码脚本 |
+| [`1st_src/9th_toolbox/bash/convert_2_h264.sh`](../1st_src/9th_toolbox/bash/convert_2_h264.sh) | 独立 H.264 转码脚本 |
+| [`1st_src/9th_toolbox/bash/convert_2_h264-cuda.sh`](../1st_src/9th_toolbox/bash/convert_2_h264-cuda.sh) | 使用 CUDA 的独立转码脚本 |
+| [`1st_src/9th_toolbox/bash/convert-markdown.sh`](../1st_src/9th_toolbox/bash/convert-markdown.sh) | Markdown/Obsidian 文本批处理脚本 |
 
 这些不是 `utt` 模块。原因：
 
@@ -180,16 +216,16 @@ F --> F3["图形化 im-config 操作"]
 
 | 路径 | 用途分类 |
 |---|---|
-| [`1st_src/2nd_bash/backup_vps.sh`](../1st_src/2nd_bash/backup_vps.sh) | VPS 备份辅助 |
-| [`1st_src/2nd_bash/server-backup-restore.sh`](../1st_src/2nd_bash/server-backup-restore.sh) | GitLab/Harbor 备份恢复脚本 |
-| [`1st_src/2nd_bash/harbor_startup.sh`](../1st_src/2nd_bash/harbor_startup.sh) | Harbor 启动辅助 |
-| [`1st_src/2nd_bash/gitlab-harbor-backup/`](../1st_src/2nd_bash/gitlab-harbor-backup/) | GitLab/Harbor 备份脚本和历史备份材料 |
-| [`1st_src/2nd_bash/system/batch-set-proxy.sh`](../1st_src/2nd_bash/system/batch-set-proxy.sh) | 批量代理配置辅助 |
-| [`1st_src/2nd_bash/proxy.sh`](../1st_src/2nd_bash/proxy.sh) | 代理环境变量辅助 |
-| [`1st_src/2nd_bash/sync-create.sh`](../1st_src/2nd_bash/sync-create.sh) | Syncthing Docker 管理辅助 |
-| [`1st_src/2nd_bash/system/`](../1st_src/2nd_bash/system/) | 系统级脚本目录 |
-| [`1st_src/2nd_bash/templates/`](../1st_src/2nd_bash/templates/) | 系统模板目录 |
-| [`1st_src/2nd_bash/svn/`](../1st_src/2nd_bash/svn/) | SVN 操作辅助脚本目录 |
+| [`1st_src/9th_toolbox/bash/backup_vps.sh`](../1st_src/9th_toolbox/bash/backup_vps.sh) | VPS 备份辅助 |
+| [`1st_src/9th_toolbox/bash/server-backup-restore.sh`](../1st_src/9th_toolbox/bash/server-backup-restore.sh) | GitLab/Harbor 备份恢复脚本 |
+| [`1st_src/9th_toolbox/bash/harbor_startup.sh`](../1st_src/9th_toolbox/bash/harbor_startup.sh) | Harbor 启动辅助 |
+| [`1st_src/9th_toolbox/bash/gitlab-harbor-backup/`](../1st_src/9th_toolbox/bash/gitlab-harbor-backup/) | GitLab/Harbor 备份脚本和历史备份材料 |
+| [`1st_src/9th_toolbox/bash/system/batch-set-proxy.sh`](../1st_src/9th_toolbox/bash/system/batch-set-proxy.sh) | 批量代理配置辅助 |
+| [`1st_src/9th_toolbox/bash/proxy.sh`](../1st_src/9th_toolbox/bash/proxy.sh) | 代理环境变量辅助 |
+| [`1st_src/9th_toolbox/bash/sync-create.sh`](../1st_src/9th_toolbox/bash/sync-create.sh) | Syncthing Docker 管理辅助 |
+| [`1st_src/9th_toolbox/bash/system/`](../1st_src/9th_toolbox/bash/system/) | 系统级脚本目录 |
+| [`1st_src/9th_toolbox/bash/templates/`](../1st_src/9th_toolbox/bash/templates/) | 系统模板目录 |
+| [`1st_src/9th_toolbox/bash/svn/`](../1st_src/9th_toolbox/bash/svn/) | SVN 操作辅助脚本目录 |
 
 这些脚本以后可以被抽象成新的 UTT 模块。抽象前必须先满足：
 
@@ -202,11 +238,11 @@ F --> F3["图形化 im-config 操作"]
 
 | 文件 | 用途分类 |
 |---|---|
-| [`1st_src/2nd_bash/kernel_debug.sh`](../1st_src/2nd_bash/kernel_debug.sh) | 内核调试辅助 |
-| [`1st_src/2nd_bash/record_gpu.sh`](../1st_src/2nd_bash/record_gpu.sh) | GPU 状态记录 |
-| [`1st_src/2nd_bash/temperature_monitor.sh`](../1st_src/2nd_bash/temperature_monitor.sh) | 温度监控 |
-| [`1st_src/2nd_bash/cpu-usage-percentage.sh`](../1st_src/2nd_bash/cpu-usage-percentage.sh) | CPU 使用率展示 |
-| [`1st_src/2nd_bash/seek_du.sh`](../1st_src/2nd_bash/seek_du.sh) | 目录占用排序 |
+| [`1st_src/9th_toolbox/bash/kernel_debug.sh`](../1st_src/9th_toolbox/bash/kernel_debug.sh) | 内核调试辅助 |
+| [`1st_src/9th_toolbox/bash/record_gpu.sh`](../1st_src/9th_toolbox/bash/record_gpu.sh) | GPU 状态记录 |
+| [`1st_src/9th_toolbox/bash/temperature_monitor.sh`](../1st_src/9th_toolbox/bash/temperature_monitor.sh) | 温度监控 |
+| [`1st_src/9th_toolbox/bash/cpu-usage-percentage.sh`](../1st_src/9th_toolbox/bash/cpu-usage-percentage.sh) | CPU 使用率展示 |
+| [`1st_src/9th_toolbox/bash/seek_du.sh`](../1st_src/9th_toolbox/bash/seek_du.sh) | 目录占用排序 |
 
 这些更像诊断工具，不适合混入装机主流程。
 
@@ -214,12 +250,12 @@ F --> F3["图形化 im-config 操作"]
 
 | 文件 | 用途分类 |
 |---|---|
-| [`1st_src/2nd_bash/delete-linux-user.sh`](../1st_src/2nd_bash/delete-linux-user.sh) | 分步删除 Linux 用户 |
-| [`1st_src/2nd_bash/fixcursor.sh`](../1st_src/2nd_bash/fixcursor.sh) | 光标相关修复 |
-| [`1st_src/2nd_bash/add_copyright.sh`](../1st_src/2nd_bash/add_copyright.sh) | 批量添加版权头 |
-| [`1st_src/2nd_bash/setup-git-rewrite-author.sh`](../1st_src/2nd_bash/setup-git-rewrite-author.sh) | 安装 Git 作者改写辅助命令 |
-| [`1st_src/2nd_bash/llm-switch`](../1st_src/2nd_bash/llm-switch) | 切换 LLM 相关环境变量 |
-| [`1st_src/2nd_bash/svn/`](../1st_src/2nd_bash/svn/) | SVN 操作辅助 |
+| [`1st_src/9th_toolbox/bash/delete-linux-user.sh`](../1st_src/9th_toolbox/bash/delete-linux-user.sh) | 分步删除 Linux 用户 |
+| [`1st_src/9th_toolbox/bash/fixcursor.sh`](../1st_src/9th_toolbox/bash/fixcursor.sh) | 光标相关修复 |
+| [`1st_src/9th_toolbox/bash/add_copyright.sh`](../1st_src/9th_toolbox/bash/add_copyright.sh) | 批量添加版权头 |
+| [`1st_src/9th_toolbox/bash/setup-git-rewrite-author.sh`](../1st_src/9th_toolbox/bash/setup-git-rewrite-author.sh) | 安装 Git 作者改写辅助命令 |
+| [`1st_src/9th_toolbox/bash/llm-switch`](../1st_src/9th_toolbox/bash/llm-switch) | 切换 LLM 相关环境变量 |
+| [`1st_src/9th_toolbox/bash/svn/`](../1st_src/9th_toolbox/bash/svn/) | SVN 操作辅助 |
 
 它们继续作为独立维护工具存在。是否进入 UTT，判断标准只有一个：
 
@@ -229,11 +265,11 @@ F --> F3["图形化 im-config 操作"]
 
 | 路径 | 类型 | 当前入口 |
 |---|---|---|
-| [`1st_src/3rd_python/dts_analyzer.py`](../1st_src/3rd_python/dts_analyzer.py) | 设备树/DTS 分析 | 直接用 Python 运行 |
-| [`1st_src/3rd_python/excel_converter/ec-v6-markwhen.py`](../1st_src/3rd_python/excel_converter/ec-v6-markwhen.py) | Excel 到 Markwhen/Markdown 转换 | 直接运行对应版本脚本 |
-| [`1st_src/3rd_python/notion_convert_obsidian/convert_notion-v7.py`](../1st_src/3rd_python/notion_convert_obsidian/convert_notion-v7.py) | Notion/CSV 到 Obsidian 日记转换 | 直接运行 v7 脚本 |
-| [`1st_src/3rd_python/pin-map-calculation/pin-map-calculation.py`](../1st_src/3rd_python/pin-map-calculation/pin-map-calculation.py) | 引脚映射计算 | 直接运行 |
-| [`1st_src/3rd_python/web-resources-fetcher/fetch.py`](../1st_src/3rd_python/web-resources-fetcher/fetch.py) | 网页资源抓取 | 按该目录的 `requirements.txt` 准备环境后运行 |
+| [`1st_src/9th_toolbox/python/dts_analyzer.py`](../1st_src/9th_toolbox/python/dts_analyzer.py) | 设备树/DTS 分析 | 直接用 Python 运行 |
+| [`1st_src/9th_toolbox/python/excel_converter/ec-v6-markwhen.py`](../1st_src/9th_toolbox/python/excel_converter/ec-v6-markwhen.py) | Excel 到 Markwhen/Markdown 转换 | 直接运行对应版本脚本 |
+| [`1st_src/9th_toolbox/python/notion_convert_obsidian/convert_notion-v7.py`](../1st_src/9th_toolbox/python/notion_convert_obsidian/convert_notion-v7.py) | Notion/CSV 到 Obsidian 日记转换 | 直接运行 v7 脚本 |
+| [`1st_src/9th_toolbox/python/pin-map-calculation/pin-map-calculation.py`](../1st_src/9th_toolbox/python/pin-map-calculation/pin-map-calculation.py) | 引脚映射计算 | 直接运行 |
+| [`1st_src/9th_toolbox/python/web-resources-fetcher/fetch.py`](../1st_src/9th_toolbox/python/web-resources-fetcher/fetch.py) | 网页资源抓取 | 按该目录的 `requirements.txt` 准备环境后运行 |
 
 Python 工具没有被编译进 `utt` 二进制。原因：
 
@@ -271,7 +307,7 @@ Python 工具没有被编译进 `utt` 二进制。原因：
 
 ## 8. 安全历史提醒
 
-[`1st_src/2nd_bash/gitlab-harbor-backup/`](../1st_src/2nd_bash/gitlab-harbor-backup/) 的文件名中包含 GitLab/Harbor 配置、证书压缩包和 secrets 相关材料。
+[`1st_src/9th_toolbox/bash/gitlab-harbor-backup/`](../1st_src/9th_toolbox/bash/gitlab-harbor-backup/) 的文件名中包含 GitLab/Harbor 配置、证书压缩包和 secrets 相关材料。
 
 处理规则：
 

@@ -43,10 +43,15 @@ go build -trimpath -o utt ./1st_src/1st_utt/cmd/utt
 
 **你会看到**：屏幕依次询问四个问题。
 
-1. `Profile`：先按 Enter，使用默认的 `base`。
+1. `Machine type`：先按 Enter，使用默认的 `base Ubuntu`。
 2. `Timezone`：先按 Enter，使用检测到的当前时区。
 3. `RTC`：不确定时按 Enter，使用默认值 `utc`。
 4. `APT mirror`：先按 Enter，使用默认 Ubuntu 源。
+
+交互菜单只突出 `base` 和 `desktop`。
+
+1. `personal` 属于高级配置，需要额外机器档案字段。
+2. 第一次体验不要选择个人功能。
 
 生成的文件是当前目录下的 `host.json`。
 
@@ -136,16 +141,13 @@ sudo ./utt apply --profile base --config host.json --yes
 
 这些命令只查看能力、系统信息和计划，不执行修改。
 
-## 6. 个人功能不要第一次就全选
+## 6. 桌面和个人功能不要第一次全选
 
-四个 profile 的适用范围：
+当前场景分三层：
 
-1. `base`：只处理通用基础项。
-2. `desktop`：额外安装桌面软件和输入法环境，需要真正的 Ubuntu Desktop。
-3. `personal`：额外处理磁盘挂载、Samba、Ubuntu Pro 和 Happier。
-4. `personal-desktop`：同时选择桌面和个人功能。
-
-第一次建议只选 `base`。
+1. `base`：第一次验收主线。只处理 APT、基础包、时区和 RTC。
+2. `desktop`：额外安装桌面软件和 fcitx5 环境，需要真正的 Ubuntu Desktop 会话验收。
+3. `personal` / `personal-desktop`：高级场景，包含磁盘挂载、Samba、Ubuntu Pro 和 Happier。
 
 `utt init` 不会替你猜测或索取以下内容：
 
@@ -154,9 +156,23 @@ sudo ./utt apply --profile base --config host.json --yes
 3. 不会猜测 Happier 安装路径。
 4. 不会索取密码、Pro token 或 OAuth 凭据。
 
+因此，即使显式运行：
+
+```bash
+./utt init --profile personal
+```
+
+生成的也只是基础机器档案骨架。
+
+1. fstab 和 Samba 字段需要按示例补充。
+2. Happier 需要显式安装器路径和目标用户。
+3. 完整示例见 [`../3rd_configs/1st_examples/host.personal.example.json`](../3rd_configs/1st_examples/host.personal.example.json)。
+
+Node、Claude Code、release-please 等开发应用层工具也不属于第一次操作系统基线。
+
 后续阅读：
 
-1. 个人配置和真实桌面/Happier 验收，见 [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md) 附录 A。
+1. 桌面和个人专项验收，见 [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md) 附录 A。
 2. 文件备份位于 `/var/backups/utt/`。
 3. 有备份不等于自动完整回滚，恢复前先读 [`7th_RECOVERY.md`](7th_RECOVERY.md)。
 4. 完整命令和参数见 [`4th_COMMAND-REFERENCE.md`](4th_COMMAND-REFERENCE.md)。

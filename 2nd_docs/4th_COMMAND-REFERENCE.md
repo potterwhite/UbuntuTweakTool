@@ -17,7 +17,8 @@ UTT 是用 Go 编写的模块化 Ubuntu 主机配置与恢复引擎。
 >    1. 当前仓库的集成验收记录没有保留独立真实系统批次。
 >    2. 因此不写成“已完成 VM 验收”。
 > 4. Ubuntu 22.04、物理 Server/Desktop、arm64、复杂第三方 APT 布局均未验证。
-> 5. 旧 Bash 脚本仍保留在 `1st_src/2nd_bash/`，仅作为迁移参考。
+> 5. 旧主脚本保留在 `1st_src/2nd_legacy/`，仅作为迁移参考。
+> 6. 独立 Bash/Python 工具箱保留在 `1st_src/9th_toolbox/`，不属于 UTT profile。
 
 ## 文档导航
 
@@ -44,6 +45,8 @@ UTT 是用 Go 编写的模块化 Ubuntu 主机配置与恢复引擎。
 ## 命令总览
 
 ```bash
+./utt --help
+./utt --help-all
 ./utt init
 ./utt list
 ./utt info
@@ -52,6 +55,11 @@ UTT 是用 Go 编写的模块化 Ubuntu 主机配置与恢复引擎。
 ./utt apply  MODULE [--target VALUE] [--config HOST.json] [--yes]
 ./utt verify MODULE [--target VALUE] [--config HOST.json]
 ```
+
+帮助层级：
+
+1. `utt` 或 `utt --help`：新手短路径。
+2. `utt --help-all`：完整模块、flag 和高级命令。
 
 是否修改系统一览：
 
@@ -67,11 +75,13 @@ UTT 是用 Go 编写的模块化 Ubuntu 主机配置与恢复引擎。
 
 ### `init`
 
-1. 作用：询问少量问题，使用探测到的值或安全默认值，写出主机 JSON 配置。
+1. 作用：询问少量基础问题，使用探测到的值或安全默认值，写出主机 JSON 配置。
 2. 不会 apply 任何变更。
 3. 不会索要任何密钥。
-4. 每一项括号中的默认值，直接按 Enter 即可接受。
-5. 非交互方式：
+4. 交互菜单突出 `base` 和 `desktop`。
+5. `personal` 与 `personal-desktop` 可通过显式 `--profile` 使用，但 init 只生成基础字段。
+6. 每一项括号中的默认值，直接按 Enter 即可接受。
+7. 非交互方式：
 
 ```bash
 ./utt init --defaults
@@ -79,9 +89,9 @@ UTT 是用 Go 编写的模块化 Ubuntu 主机配置与恢复引擎。
 
 也可以显式传入 `--profile`、`--timezone`、`--rtc`、`--mirror`。
 
-6. 默认输出文件是 `host.json`。
-7. 使用 `--output` 选择其他路径。
-8. 已存在的文件不会被覆盖，除非显式设置 `--force`。
+8. 默认输出文件是 `host.json`。
+9. 使用 `--output` 选择其他路径。
+10. 已存在的文件不会被覆盖，除非显式设置 `--force`。
 
 ### `list`
 
@@ -372,7 +382,7 @@ sudo smbpasswd -e YOUR_USER
 
 ### Happier
 
-`happier` 对象是对 `1st_src/4th_installers/happier/install-happier.sh` 的封装，不会重写该安装器。
+`happier` 对象是对 `1st_src/3rd_installers/happier/install-happier.sh` 的封装，不会重写该安装器。
 
 运行身份要求：
 

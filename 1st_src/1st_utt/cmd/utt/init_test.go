@@ -188,6 +188,35 @@ func TestTopLevelHelp(t *testing.T) {
 	}
 }
 
+func TestBareCommandShowsShortHelp(t *testing.T) {
+	var stdout bytes.Buffer
+	if err := run(context.Background(), nil, strings.NewReader(""), &stdout); err != nil {
+		t.Fatalf("bare utt: %v", err)
+	}
+	output := stdout.String()
+	for _, want := range []string{"第一次使用", "utt init", "utt --help-all"} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("short help %q does not contain %q", output, want)
+		}
+	}
+	if strings.Contains(output, "Modules:") {
+		t.Fatalf("bare help should hide the advanced module table:\n%s", output)
+	}
+}
+
+func TestHelpAllShowsAdvancedReference(t *testing.T) {
+	var stdout bytes.Buffer
+	if err := run(context.Background(), []string{"--help-all"}, strings.NewReader(""), &stdout); err != nil {
+		t.Fatalf("run --help-all: %v", err)
+	}
+	output := stdout.String()
+	for _, want := range []string{"Usage:", "Modules:", "grub-cmdline", "unattended-upgrades"} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("full help %q does not contain %q", output, want)
+		}
+	}
+}
+
 func TestInitHelp(t *testing.T) {
 	var stdout bytes.Buffer
 	if err := runInit([]string{"--help"}, strings.NewReader(""), &stdout); err != nil {

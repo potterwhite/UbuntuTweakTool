@@ -10,17 +10,30 @@
 
 ## 1. 一分钟理解 UTT
 
-UTT 是一个 Ubuntu 主机配置引擎。
+UTT 是一个 Ubuntu 操作系统基线配置与恢复引擎。
 
-1. 过去写在一个大 Bash 脚本里的操作，现在拆成一个个独立模块。
+1. 过去写在一个大 Bash 脚本里的系统配置操作，现在拆成一个个 Go 模块。
 2. 每个模块都可以单独预览、执行和复查。
+3. 下载、转码、Excel 转换等无关脚本不属于 UTT 主流程。
 
-四个核心概念：
+第一次使用时，只需要理解两件事：
 
-1. `module`：一件具体任务，例如设置时区、配置 APT 源、安装基础包。
+1. `utt init` 会生成机器档案 `host.json`。
+2. 屏幕打印的 `plan → apply → verify` 三条命令会完成预览、执行和复查。
+
+下面四个词属于引擎和高级用户层，第一次不需要全部记住：
+
+1. `module`：一件具体系统设置，例如设置时区、配置 APT 源、安装基础包。
 2. `profile`：一张任务清单，例如 `base` 会按顺序执行 5 个基础模块。
 3. `host.json`：当前机器的配置值，例如时区、RTC 模式、镜像地址、磁盘 UUID。
 4. `plan / apply / verify`：预览、执行、复查三个阶段。
+
+`host.json` 很像非秘密版的 `.env`：
+
+1. 它把机器相关的值放在程序外。
+2. 同一份 UTT 可以在不同 Ubuntu 机器上复用。
+3. 它是强校验的结构化 JSON。
+4. 它不保存 Samba 密码、Pro token 或 OAuth 凭据。
 
 可以把它理解成装修：
 
@@ -47,7 +60,8 @@ D --> E["再次 apply<br/>已完成项应跳过"]
 
 | 命令 | 作用 | 是否修改系统 |
 |---|---|---|
-| `utt --help` | 查看命令摘要 | 否 |
+| `utt --help` | 查看新手短帮助 | 否 |
+| `utt --help-all` | 查看完整命令和模块参考 | 否 |
 | `utt init` | 生成当前目录下的 `host.json` | 只写配置文件，不改系统设置 |
 | `utt list` | 列出 profile 和模块 | 否 |
 | `utt info` | 查看系统版本、架构、桌面角色 | 否 |
@@ -69,7 +83,17 @@ utt init
 
 **为什么**：它会问几个问题，并在当前目录生成 `host.json`。
 
-**你会看到**：四个依次出现的问题，分别关于 `Profile`、`Timezone`、`RTC`、`APT mirror`。
+**你会看到**：四个依次出现的问题。
+
+1. 机器类型：普通基础 Ubuntu 或 Ubuntu 桌面。
+2. 时区。
+3. RTC。
+4. APT mirror。
+
+`personal` 和 `personal-desktop` 仍保留给显式高级用法。
+
+1. `utt init` 不会采集磁盘 UUID、Samba 共享或 Happier 路径。
+2. 第一次人工验收不要选择个人功能作为起点。
 
 不想回答问题时，可以一条命令接受全部默认值：
 
@@ -91,17 +115,23 @@ utt verify --profile base --config host.json
 
 ### 3.2 只想在自己电脑上看，不想改系统
 
-只运行只读命令：
+新手只运行这些只读命令：
 
 ```bash
 utt --help
 utt list
 utt info
-utt plan timezone --target Asia/Hong_Kong
 utt list --profile base --config 3rd_configs/1st_examples/host.example.json
 ```
 
-**你会看到**：命令摘要、profile 和模块列表、系统信息、一份只读计划。
+**你会看到**：短帮助、profile 和模块列表、系统信息、一份基础计划。
+
+下面是高级单模块示例，第一次可以跳过：
+
+```bash
+utt --help-all
+utt plan timezone --target Asia/Hong_Kong
+```
 
 **注意**：不要在日常主机上直接执行 `sudo utt apply --profile personal`。
 
@@ -132,18 +162,28 @@ utt list --profile base --config 3rd_configs/1st_examples/host.example.json
 
 第一次验收全部按 Enter 也可以，默认值见下面各小节。
 
-### 4.1 Profile
+### 4.1 机器类型
 
-可以输入名称，也可以输入编号：
+交互菜单只突出两个人类场景：
 
-| 输入 | Profile | 内容 |
-|---|---|---|
-| `1` 或 `base` | `base` | APT 源、系统升级、基础包、时区、RTC |
-| `2` 或 `desktop` | `desktop` | `base` 加桌面软件包和 fcitx5 环境 |
-| `3` 或 `personal` | `personal` | `base` 加 fstab、Samba、Ubuntu Pro、Happier |
-| `4` 或 `personal-desktop` | `personal-desktop` | 桌面和个人功能的组合 |
+| 输入 | Profile | 适用场景 | 当前状态 |
+|---|---|---|---|
+| `1` 或 `base` | `base` | APT 源、系统升级、基础包、时区、RTC | v0.2.0 第一条人工验收主线 |
+| `2` 或 `desktop` | `desktop` | `base` 加桌面软件包和 fcitx5 环境 | 代码完成，待真实桌面 VM 验收 |
 
-建议：第一次验收只选 `base`。
+高级 profile 仍可通过显式参数使用：
+
+```bash
+utt init --profile personal
+utt init --profile personal-desktop
+```
+
+但要注意：
+
+1. `utt init` 只生成基础字段。
+2. 它不会询问磁盘 UUID、Samba 共享、Happier 安装路径。
+3. 个人配置需要参考 [`../3rd_configs/1st_examples/host.personal.example.json`](../3rd_configs/1st_examples/host.personal.example.json)。
+4. 第一次验收只选 `base`。
 
 ### 4.2 Timezone
 
@@ -275,7 +315,7 @@ personal-desktop:
 3. [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md)：一次性 VM 人工验收步骤。
 4. 根目录 [`README.md`](../README.md)：仓库中文门面和文档地图。
 5. [`4th_COMMAND-REFERENCE.md`](4th_COMMAND-REFERENCE.md)：完整命令、模块边界、退出码和兼容说明。
-6. [`6th_LEGACY-MIGRATION.md`](6th_LEGACY-MIGRATION.md)：旧 [`1st_src/2nd_bash/UbuntuTweakTool.sh`](../1st_src/2nd_bash/UbuntuTweakTool.sh) 的功能迁移明细。
+6. [`6th_LEGACY-MIGRATION.md`](6th_LEGACY-MIGRATION.md)：旧 [`1st_src/2nd_legacy/UbuntuTweakTool.sh`](../1st_src/2nd_legacy/UbuntuTweakTool.sh) 的功能迁移明细。
 7. [`5th_REPOSITORY-MAP.md`](5th_REPOSITORY-MAP.md)：仓库里其余 Bash/Python 脚本现在属于什么入口。
 8. [`7th_RECOVERY.md`](7th_RECOVERY.md)：失败恢复和备份边界。
 9. 旧版英文根 README 归档在 [`8th_README-EN.md`](8th_README-EN.md)。
@@ -284,8 +324,9 @@ personal-desktop:
 
 没有。
 
-1. 只有旧的 `1st_src/2nd_bash/UbuntuTweakTool.sh` 是 UTT 的前身。
-2. 其中的系统配置功能被拆成 Go 模块。
-3. 下载、视频转码、媒体处理、硬件监控、Git 工具、Python 转换器等脚本仍然是独立工具。
-4. 它们没有被删除，也没有全部变成 `utt` 子命令。
-5. 完整分类见 [`5th_REPOSITORY-MAP.md`](5th_REPOSITORY-MAP.md)。
+1. 旧的 `1st_src/2nd_legacy/UbuntuTweakTool.sh` 是 UTT 的前身和迁移对照样本。
+2. Go UTT 运行时不会调用这个旧脚本。
+3. 旧脚本中的系统配置功能被拆成 Go 模块。
+4. 下载、视频转码、媒体处理、硬件监控、Git 工具、Python 转换器等脚本放在 `1st_src/9th_toolbox/`，继续作为独立工具。
+5. 它们没有被删除，也没有全部变成 `utt` 子命令。
+6. 完整分类见 [`5th_REPOSITORY-MAP.md`](5th_REPOSITORY-MAP.md)。

@@ -35,8 +35,36 @@ import (
 
 var geteuid = os.Geteuid
 
+const shortUsage = `UbuntuTweakTool (UTT)
+
+Usage:
+  utt
+  utt init [--defaults]
+  utt --help-all
+
+第一次使用：
+  utt init
+  utt init --defaults
+
+然后按屏幕提示运行：
+  utt plan --profile base --config host.json
+  sudo utt apply --profile base --config host.json --yes
+  utt verify --profile base --config host.json
+
+只读检查：
+  utt version
+  utt info
+  utt list
+
+完整高级命令和模块：
+  utt --help-all
+
+新用户文档：2nd_docs/1st_START-HERE.md
+机器档案只保存非秘密配置。不要写入 Samba 密码、Ubuntu Pro token 或 OAuth 凭据。
+`
+
 const usage = `Usage:
-  utt init [--output HOST.json] [--defaults] [--force]
+  utt init [--output HOST.json] [--profile NAME] [--defaults] [--force]
   utt list [--profile NAME|PROFILE.json --config HOST.json]
   utt info
   utt version
@@ -48,6 +76,11 @@ const usage = `Usage:
   utt plan   --profile base|desktop|personal|personal-desktop --config HOST.json
   utt apply  --profile base|desktop|personal|personal-desktop --config HOST.json [--yes]
   utt verify --profile base|desktop|personal|personal-desktop --config HOST.json
+
+Human path:
+  utt init                         asks only the basic machine questions
+  utt --help                       shows this short first-use guide
+  utt --help-all                   shows this complete command reference
 
 Modules:
   timezone              --target IANA_ZONE
@@ -138,8 +171,16 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
-	if len(args) == 1 && isHelpArg(args[0]) {
+	if len(args) == 0 {
+		fmt.Fprint(stdout, shortUsage)
+		return nil
+	}
+	if len(args) == 1 && args[0] == "--help-all" {
 		fmt.Fprint(stdout, usage)
+		return nil
+	}
+	if len(args) == 1 && isHelpArg(args[0]) {
+		fmt.Fprint(stdout, shortUsage)
 		return nil
 	}
 	if len(args) > 0 && args[0] == "init" {
@@ -155,14 +196,14 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		return runList(ctx, args[1:], stdout)
 	}
 	if len(args) < 2 {
-		fmt.Fprint(stdout, usage)
-		return usagef("missing action or module")
+		fmt.Fprint(stdout, shortUsage)
+		return usagef("missing action or module; run 'utt init' for the first-use path")
 	}
 
 	action := args[0]
 	if action != "plan" && action != "apply" && action != "verify" {
-		fmt.Fprint(stdout, usage)
-		return usagef("unknown action %q", action)
+		fmt.Fprint(stdout, shortUsage)
+		return usagef("unknown action %q; run 'utt --help-all' for advanced commands", action)
 	}
 
 	if isProfileRequest(args[1]) {
