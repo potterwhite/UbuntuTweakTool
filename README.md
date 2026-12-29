@@ -4,6 +4,15 @@ UTT is a modular Ubuntu host configuration and recovery engine written in Go. It
 
 > **Validation status:** the base profile and optional GRUB/unattended-upgrades flows passed concentrated testing on a disposable Ubuntu 24.04 amd64 cloud-image VM. On 2026-12-22 the same disposable-VM approach also validated CLI exit codes, base isolation, fstab add/idempotence/conflict/reboot persistence, and Samba service/directory/config/authentication. Desktop/fcitx5 and the full Happier install/OAuth flow still need separate environment runs. Ubuntu 22.04, physical Server/Desktop, arm64, and complex third-party APT layouts remain unvalidated. The legacy Bash script remains under `bash/` only as a migration reference.
 
+## Documentation
+
+1. New user or non-code walkthrough: [`docs/START-HERE.md`](docs/START-HERE.md)
+2. First commands: [`docs/TRY-IT.md`](docs/TRY-IT.md)
+3. Manual VM acceptance: [`docs/MANUAL-ACCEPTANCE.md`](docs/MANUAL-ACCEPTANCE.md)
+4. Where the old Bash/Python tools went: [`docs/REPOSITORY-MAP.md`](docs/REPOSITORY-MAP.md)
+5. Legacy UbuntuTweakTool feature migration: [`docs/LEGACY-MIGRATION.md`](docs/LEGACY-MIGRATION.md)
+6. Recovery and backup boundaries: [`docs/RECOVERY.md`](docs/RECOVERY.md)
+
 ## Build and test
 
 ```bash

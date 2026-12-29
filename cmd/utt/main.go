@@ -65,8 +65,18 @@ Modules:
   happier               no target; reads installer/user/mode from --config
 
 Run 'utt list' for profile membership and command guidance.
+New users: read docs/START-HERE.md, then run 'utt init'.
 Host config JSON contains machine values, never Samba passwords or Pro tokens.
 `
+
+func isHelpArg(value string) bool {
+	switch value {
+	case "-h", "--help", "help":
+		return true
+	default:
+		return false
+	}
+}
 
 type plannedChange struct {
 	mod    module.Module
@@ -128,6 +138,10 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
+	if len(args) == 1 && isHelpArg(args[0]) {
+		fmt.Fprint(stdout, usage)
+		return nil
+	}
 	if len(args) > 0 && args[0] == "init" {
 		return runInit(args[1:], stdin, stdout)
 	}

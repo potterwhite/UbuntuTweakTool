@@ -54,6 +54,19 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 		return usagef("--output cannot be empty")
 	}
 
+	existingMode := os.FileMode(0o600)
+	if info, err := os.Lstat(*outputPath); err == nil {
+		if !*force {
+			return usagef("%s already exists; use --force only if you mean to replace it", *outputPath)
+		}
+		if !info.Mode().IsRegular() {
+			return usagef("refusing to replace non-regular path %s", *outputPath)
+		}
+		existingMode = info.Mode().Perm()
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("inspect %s: %w", *outputPath, err)
+	}
+
 	setFlags := make(map[string]bool)
 	flags.Visit(func(item *flag.Flag) {
 		setFlags[item.Name] = true
@@ -69,8 +82,10 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 			*profileName = "base"
 		} else {
 			value, err := askInitValue(
-				reader, stdout, "Profile (base, desktop, personal, personal-desktop)", "base",
-				validateInitProfile,
+				reader, stdout,
+				"Profile (1=base, 2=desktop, 3=personal, 4=personal-desktop; or type the name)",
+				"base",
+				normalizeInitProfile,
 			)
 			if err != nil {
 				return err
@@ -78,7 +93,7 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 			*profileName = value
 		}
 	}
-	if err := validateInitProfile(*profileName); err != nil {
+	if _, err := normalizeInitProfile(*profileName); err != nil {
 		return asUsage(err)
 	}
 
@@ -86,61 +101,64 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 		if *defaults {
 			*timezoneValue = defaultTimezone
 		} else {
-			value, err := askInitValue(reader, stdout, "Timezone", defaultTimezone, timezone.ValidateTarget)
+			value, err := askInitValue(
+				reader, stdout,
+				"Timezone (IANA name; examples: Asia/Hong_Kong, Asia/Shanghai, UTC)",
+				defaultTimezone, normalizeInitTimezone,
+			)
 			if err != nil {
 				return err
 			}
 			*timezoneValue = value
 		}
 	}
-	if err := timezone.ValidateTarget(*timezoneValue); err != nil {
+	normalizedTimezone, err := normalizeInitTimezone(*timezoneValue)
+	if err != nil {
 		return asUsage(err)
 	}
+	*timezoneValue = normalizedTimezone
 
 	if !setFlags["rtc"] {
 		if *defaults {
 			*rtcValue = defaultRTC
 		} else {
-			value, err := askInitValue(reader, stdout, "RTC (local or utc)", defaultRTC, rtc.ValidateTarget)
+			value, err := askInitValue(
+				reader, stdout,
+				"RTC (utc recommended; local is mainly for Windows dual-boot)",
+				defaultRTC, normalizeInitRTC,
+			)
 			if err != nil {
 				return err
 			}
 			*rtcValue = value
 		}
 	}
-	if err := rtc.ValidateTarget(*rtcValue); err != nil {
+	normalizedRTC, err := normalizeInitRTC(*rtcValue)
+	if err != nil {
 		return asUsage(err)
 	}
+	*rtcValue = normalizedRTC
 
 	if !setFlags["mirror"] {
 		if *defaults {
 			*mirrorValue = defaultMirror
 		} else {
-			value, err := askInitValue(reader, stdout, "APT mirror", defaultMirror, nil)
+			value, err := askInitValue(
+				reader, stdout,
+				"APT mirror (example: https://mirror.nju.edu.cn/ubuntu/)",
+				defaultMirror, normalizeInitMirror,
+			)
 			if err != nil {
 				return err
 			}
 			*mirrorValue = value
 		}
 	}
-	normalizedMirror, err := aptmirror.ValidateTarget(*mirrorValue)
+	normalizedMirror, err := normalizeInitMirror(*mirrorValue)
 	if err != nil {
 		return asUsage(err)
 	}
 	*mirrorValue = normalizedMirror
-
-	existingMode := os.FileMode(0o600)
-	if info, err := os.Lstat(*outputPath); err == nil {
-		if !*force {
-			return usagef("%s already exists; use --force only if you mean to replace it", *outputPath)
-		}
-		if !info.Mode().IsRegular() {
-			return usagef("refusing to replace non-regular path %s", *outputPath)
-		}
-		existingMode = info.Mode().Perm()
-	} else if !os.IsNotExist(err) {
-		return fmt.Errorf("inspect %s: %w", *outputPath, err)
-	}
 
 	fcitxEnabled := true
 	config := hostconfig.Config{
@@ -181,7 +199,7 @@ func askInitValue(
 	stdout io.Writer,
 	label string,
 	defaultValue string,
-	validate func(string) error,
+	normalize func(string) (string, error),
 ) (string, error) {
 	for {
 		fmt.Fprintf(stdout, "%s [%s]: ", label, defaultValue)
@@ -193,29 +211,60 @@ func askInitValue(
 		if value == "" {
 			value = defaultValue
 		}
-		if validate == nil {
-			validate = func(candidate string) error {
-				_, err := aptmirror.ValidateTarget(candidate)
-				return err
-			}
-		}
-		if err := validate(value); err != nil {
-			fmt.Fprintf(stdout, "  %v\n", err)
+		normalized, err := normalize(value)
+		if err != nil {
+			fmt.Fprintf(stdout, "  invalid: %v\n", err)
 			if errors.Is(readErr, io.EOF) {
 				return "", usagef("input ended before a valid answer; rerun with --defaults or explicit flags")
 			}
 			continue
 		}
-		return value, nil
+		return normalized, nil
 	}
+}
+
+func normalizeInitProfile(value string) (string, error) {
+	switch value {
+	case "1":
+		value = "base"
+	case "2":
+		value = "desktop"
+	case "3":
+		value = "personal"
+	case "4":
+		value = "personal-desktop"
+	}
+	if err := validateInitProfile(value); err != nil {
+		return "", err
+	}
+	return value, nil
 }
 
 func validateInitProfile(value string) error {
 	_, err := profile.Modules(value)
-	if err != nil {
-		return err
+	return err
+}
+
+func normalizeInitTimezone(value string) (string, error) {
+	if err := timezone.ValidateTarget(value); err != nil {
+		return "", fmt.Errorf("%w; use an exact IANA name such as Asia/Hong_Kong, Asia/Shanghai, or UTC; discover names with: timedatectl list-timezones | grep -i <city>", err)
 	}
-	return nil
+	return value, nil
+}
+
+func normalizeInitRTC(value string) (string, error) {
+	if err := rtc.ValidateTarget(value); err != nil {
+		return "", fmt.Errorf("%w; choose utc or local", err)
+	}
+	return value, nil
+}
+
+func normalizeInitMirror(value string) (string, error) {
+	normalized, err := aptmirror.ValidateTarget(value)
+	if err != nil {
+		return "", err
+	}
+	return normalized, nil
 }
 
 func detectTimezone() string {

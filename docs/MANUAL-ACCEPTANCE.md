@@ -1,5 +1,7 @@
 # 人工验收：第一次只跑通 base
 
+> 第一次接触 UTT 时，先读 [`START-HERE.md`](START-HERE.md) 理解 `profile`、`plan`、`apply` 和 `verify`。
+
 这是一份操作手册。第一次不需要懂 JSON、Go、磁盘 UUID 或 Git；也不要在日常主机上执行 `apply`。
 
 ## 1. 进入一次性 Ubuntu VM

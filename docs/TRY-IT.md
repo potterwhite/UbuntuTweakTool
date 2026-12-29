@@ -1,5 +1,9 @@
 # 第一次使用 UTT：从生成配置开始
 
+> 先建立整体概念：读 [`START-HERE.md`](START-HERE.md)。
+>
+> 想知道旧 Bash/Python 脚本去了哪里：读 [`REPOSITORY-MAP.md`](REPOSITORY-MAP.md)。
+
 ## 1. 不需要安装 Go
 
 `utt` 是已经编译好的单文件程序。进入它所在的目录：

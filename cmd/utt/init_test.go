@@ -155,6 +155,39 @@ func TestInitRejectsInvalidProfileAndMirror(t *testing.T) {
 	}
 }
 
+func TestInitExistingStopsBeforeAskingQuestions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "host.json")
+	if err := os.WriteFile(path, []byte("keep me"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	err := runInit([]string{"--output", path}, strings.NewReader(""), io.Discard)
+	var usage *usageError
+	if !errors.As(err, &usage) {
+		t.Fatalf("error = %v, want usageError before prompts", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "keep me" {
+		t.Fatalf("existing file changed to %q", data)
+	}
+}
+
+func TestTopLevelHelp(t *testing.T) {
+	var stdout bytes.Buffer
+	if err := run(context.Background(), []string{"--help"}, strings.NewReader(""), &stdout); err != nil {
+		t.Fatalf("run --help: %v", err)
+	}
+	output := stdout.String()
+	for _, want := range []string{"Usage:", "utt init", "utt plan", "docs/START-HERE.md"} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("help output %q does not contain %q", output, want)
+		}
+	}
+}
+
 func TestInitHelp(t *testing.T) {
 	var stdout bytes.Buffer
 	if err := runInit([]string{"--help"}, strings.NewReader(""), &stdout); err != nil {
