@@ -28,9 +28,9 @@ After a fresh clone, rebuild it from the moved Go entry:
 2. [`02_试跑.md`](02_试跑.md) — short command walkthrough.
 3. [`03_人工验收.md`](03_人工验收.md) — disposable-VM acceptance.
 4. [`04_命令参考.md`](04_命令参考.md) — full reference, moved from the old root README.
-5. [`05_仓库地图.md`](05_仓库地图.md) — where old Bash/Python tools now live.
-6. [`06_旧脚本迁移.md`](06_旧脚本迁移.md) — old UbuntuTweakTool feature disposition.
-7. [`07_恢复.md`](07_恢复.md) — backups, resume, and recovery boundaries.
+5. [`06_仓库地图.md`](06_仓库地图.md) — where old Bash/Python tools now live.
+6. [`07_旧脚本迁移.md`](07_旧脚本迁移.md) — old UbuntuTweakTool feature disposition.
+7. [`08_恢复.md`](08_恢复.md) — backups, resume, and recovery boundaries.
 
 ## 3. Repository tree
 
@@ -64,7 +64,7 @@ UbuntuTweakTool/
 2. Level 2 directories classify by component, runtime, or usage domain.
 3. Go keeps canonical `cmd/` and `internal/` directory names inside `1st_src/1st_utt/` so Go tooling and import semantics remain standard.
 4. `.github/`, `go.mod`, `CHANGELOG.md`, and release-please files stay at the root because external tools require their conventional locations.
-5. Useful legacy scripts were moved, not deleted. Their map is in [`05_仓库地图.md`](05_仓库地图.md).
+5. Useful legacy scripts were moved, not deleted. Their map is in [`06_仓库地图.md`](06_仓库地图.md).
 
 ## 5. Core commands
 
