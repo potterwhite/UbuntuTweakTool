@@ -1,0 +1,10 @@
+{
+  "name": "base-plus-timezone",
+  "modules": [
+    "apt-mirror",
+    "apt-upgrade",
+    "base-packages",
+    "timezone",
+    "rtc"
+  ]
+}

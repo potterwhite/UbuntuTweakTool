@@ -1,2 +1,14 @@
 .vscode
 **/.vscode
+
+# Go build and test outputs
+/utt
+/dist/
+*.test
+coverage.out
+
+# Host backup artifacts: never commit these again
+gitlab-secrets.json
+gitlab.rb
+harbor_0502.yml
+harbor_certs_backup_0502.tar.gz
