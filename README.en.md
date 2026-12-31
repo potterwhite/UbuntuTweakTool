@@ -31,15 +31,18 @@ utt verify        # verify on its own
 
 ### 1.1 Support
 
-1. OS: Ubuntu only. Debian, CentOS and Windows are out of scope.
-2. Release:
+Only Ubuntu is supported as the target system. Operating system and release, in one table:
 
-| Ubuntu release | Code support | Actually run |
-| --- | --- | --- |
-| 24.04 LTS | ✅ | ✅ containers and throwaway VMs, all five `base` modules passed |
-| 22.04 LTS | ✅ | 🟡 not tested; package or format differences may show up, only a real run will tell |
-| 20.04 and older | ❌ unsupported; stops before any change | — |
-| 24.10, 25.04 and newer | ❌ same | — |
+| Operating system | Release | Code support | Actually run |
+| --- | --- | --- | --- |
+| **Ubuntu** | 24.04 LTS | ✅ | ✅ containers and throwaway VMs, all five `base` modules passed |
+| **Ubuntu** | 22.04 LTS | ✅ | 🟡 not tested; package or format differences may show up, only a real run will tell |
+| **Ubuntu** | 20.04 and older | ❌ unsupported; stops before any change | — |
+| **Ubuntu** | 24.10, 25.04 and newer | ❌ same | — |
+| **Debian** | any release | ❌ | — |
+| **CentOS** | any release | ❌ | — |
+| **Windows** | any release | ❌ | — |
+| **macOS** | any release | ❌ | — |
 
 > Small print: the whole flow ran in containers and throwaway VMs. Please report anything odd in [Issues](https://github.com/potterwhite/UbuntuTweakTool/issues).
 
@@ -63,7 +66,7 @@ This version, v0.2.0, promises exactly one thing: `base` works on Ubuntu 24.04. 
 
 ### 1.3 Download
 
-Every Release page carries five prebuilt binaries (linux/amd64, linux/arm64, windows/amd64, darwin/amd64, darwin/arm64) and one `SHA256SUMS`. Starting with v0.2.0, each Release also ships `utt-<version>.tar.gz`. <!-- x-release-please-version -->
+Every Release page carries five prebuilt binaries (linux/amd64, linux/arm64, windows/amd64, darwin/amd64, darwin/arm64) and one `SHA256SUMS`; only the two linux ones run. Starting with v0.2.0, each Release also ships `utt-<version>.tar.gz`. <!-- x-release-please-version -->
 
 Or build it yourself:
 
