@@ -87,10 +87,10 @@ sudo ./utt apply --profile base --config host.json --yes
 
 ## 2. 三类入口，不要混在一起
 
-| 使用场景 | 入口 | 使用者 |
-|---|---|---|
-| 第一次配置基础 Ubuntu | `utt init` + `base` profile | 普通人类用户 |
-| 配置 Ubuntu 桌面 | `utt init` 后选择 `desktop` | 桌面用户，仍需桌面环境验收 |
+| 使用场景                                        | 入口                              | 使用者                                    |
+| ----------------------------------------------- | --------------------------------- | ----------------------------------------- |
+| 第一次配置基础 Ubuntu                           | `utt init` + `base` profile   | 普通人类用户                              |
+| 配置 Ubuntu 桌面                                | `utt init` 后选择 `desktop`   | 桌面用户，仍需桌面环境验收                |
 | 磁盘、Samba、Pro、Happier、单模块、外部 profile | `utt --help-all` 和完整命令参考 | 高级用户、AI agent、DeckHand、HarborPilot |
 
 普通用户不需要先理解：
@@ -159,16 +159,16 @@ go build -trimpath -o utt ./1st_src/1st_utt/cmd/utt
 
 ## 5. 文档地图
 
-| 顺序 | 文档 | 适合什么时候读 |
-|---|---|---|
-| 1 | [`1st_START-HERE.md`](2nd_docs/1st_START-HERE.md) | 第一次使用，建立基本概念 |
-| 2 | [`2nd_TRY-IT.md`](2nd_docs/2nd_TRY-IT.md) | 想立刻在 VM 或测试机上走一遍 |
-| 3 | [`3rd_MANUAL-ACCEPTANCE.md`](2nd_docs/3rd_MANUAL-ACCEPTANCE.md) | 做人工验收并记录结果 |
-| 4 | [`4th_COMMAND-REFERENCE.md`](2nd_docs/4th_COMMAND-REFERENCE.md) | 查完整命令、参数、profile、模块边界和风险 |
-| 5 | [`5th_REPOSITORY-MAP.md`](2nd_docs/5th_REPOSITORY-MAP.md) | 查旧脚本、Python 工具和安装器的位置 |
-| 6 | [`6th_LEGACY-MIGRATION.md`](2nd_docs/6th_LEGACY-MIGRATION.md) | 查旧功能是否已迁移、如何迁移 |
-| 7 | [`7th_RECOVERY.md`](2nd_docs/7th_RECOVERY.md) | 需要备份、恢复或理解恢复边界 |
-| 归档 | [`8th_README-EN.md`](2nd_docs/8th_README-EN.md) | 旧版英文根 README |
+| 顺序 | 文档                                                             | 适合什么时候读                            |
+| ---- | ---------------------------------------------------------------- | ----------------------------------------- |
+| 1    | [`1st_START-HERE.md`](2nd_docs/1st_START-HERE.md)               | 第一次使用，建立基本概念                  |
+| 2    | [`2nd_TRY-IT.md`](2nd_docs/2nd_TRY-IT.md)                       | 想立刻在 VM 或测试机上走一遍              |
+| 3    | [`3rd_MANUAL-ACCEPTANCE.md`](2nd_docs/3rd_MANUAL-ACCEPTANCE.md) | 做人工验收并记录结果                      |
+| 4    | [`4th_COMMAND-REFERENCE.md`](2nd_docs/4th_COMMAND-REFERENCE.md) | 查完整命令、参数、profile、模块边界和风险 |
+| 5    | [`5th_REPOSITORY-MAP.md`](2nd_docs/5th_REPOSITORY-MAP.md)       | 查旧脚本、Python 工具和安装器的位置       |
+| 6    | [`6th_LEGACY-MIGRATION.md`](2nd_docs/6th_LEGACY-MIGRATION.md)   | 查旧功能是否已迁移、如何迁移              |
+| 7    | [`7th_RECOVERY.md`](2nd_docs/7th_RECOVERY.md)                   | 需要备份、恢复或理解恢复边界              |
+| 归档 | [`8th_README-EN.md`](2nd_docs/8th_README-EN.md)                 | 旧版英文根 README                         |
 
 ---
 
