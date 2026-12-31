@@ -45,8 +45,11 @@ func TestInitWithExplicitFlagsNeedsNoInput(t *testing.T) {
 	if config.Samba != nil || config.Happier != nil || len(config.Mounts) != 0 {
 		t.Fatalf("personal settings were guessed: %+v", config)
 	}
+	if config.Profile != "base" {
+		t.Fatalf("profile was not recorded: %+v", config)
+	}
 	output := stdout.String()
-	for _, want := range []string{"plan --profile base", "apply --profile base", "verify --profile base", path} {
+	for _, want := range []string{"plan --config", "apply --config", "verify --config", path} {
 		if !strings.Contains(output, want) {
 			t.Errorf("output %q does not contain %q", output, want)
 		}
@@ -86,8 +89,11 @@ func TestInitPromptsAndRepromptsAfterInvalidTimezone(t *testing.T) {
 	if !strings.Contains(stdout.String(), "unknown timezone") {
 		t.Fatalf("output did not explain invalid timezone:\n%s", stdout.String())
 	}
-	if !strings.Contains(stdout.String(), "apply --profile desktop") {
-		t.Fatalf("next commands did not use selected profile:\n%s", stdout.String())
+	if config.Profile != "desktop" {
+		t.Fatalf("selected profile was not recorded: %+v", config)
+	}
+	if !strings.Contains(stdout.String(), "profile: desktop") {
+		t.Fatalf("output did not confirm the selected profile:\n%s", stdout.String())
 	}
 }
 
@@ -104,8 +110,11 @@ func TestInitDefaults(t *testing.T) {
 	if config.Timezone != detectTimezone() || config.RTC != detectRTC() || config.APTMirror != defaultAptMirror() {
 		t.Fatalf("defaults not saved: %+v", config)
 	}
-	if !strings.Contains(stdout.String(), "plan --profile base") {
-		t.Fatalf("default profile is not base:\n%s", stdout.String())
+	if config.Profile != "base" {
+		t.Fatalf("default profile is not base: %+v", config)
+	}
+	if !strings.Contains(stdout.String(), "plan --config") {
+		t.Fatalf("next commands were not printed:\n%s", stdout.String())
 	}
 }
 
@@ -181,7 +190,7 @@ func TestTopLevelHelp(t *testing.T) {
 		t.Fatalf("run --help: %v", err)
 	}
 	output := stdout.String()
-	for _, want := range []string{"Usage:", "utt init", "utt plan", "2nd_docs/1st_START-HERE.md"} {
+	for _, want := range []string{"Usage:", "utt init", "utt plan", "2nd_docs/01_入门.md"} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("help output %q does not contain %q", output, want)
 		}

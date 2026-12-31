@@ -11,6 +11,9 @@ import (
 // Ubuntu Pro tokens, and Happier API credentials are deliberately not accepted
 // here; they must be entered interactively at the proper system prompt.
 type Config struct {
+	// Profile is the profile chosen at init time. Commands reuse it when
+	// --profile is omitted, so the user does not repeat long flags.
+	Profile   string         `json:"profile,omitempty"`
 	Timezone  string         `json:"timezone"`
 	RTC       string         `json:"rtc"`
 	APTMirror string         `json:"apt_mirror"`

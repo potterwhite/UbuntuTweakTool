@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 
@@ -27,6 +28,7 @@ const initUsage = `Usage:
 Answer the short prompts to create a basic host config without writing JSON.
 The interactive menu covers base Ubuntu and Ubuntu desktop.
 Advanced personal profiles remain available through explicit --profile.
+The chosen profile is recorded in HOST.json, so later commands do not repeat it.
 Press Enter at a prompt to accept the value in brackets.
 --defaults accepts every default that was not supplied as a flag.
 Existing configs are not overwritten unless --force is explicit.
@@ -165,6 +167,7 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 
 	fcitxEnabled := true
 	config := hostconfig.Config{
+		Profile:   *profileName,
 		Timezone:  *timezoneValue,
 		RTC:       *rtcValue,
 		APTMirror: *mirrorValue,
@@ -186,19 +189,21 @@ func runInit(args []string, stdin io.Reader, stdout io.Writer) error {
 	if program == "" {
 		program = "utt"
 	}
-	configArg := shellQuote(*outputPath)
-	profileArg := *profileName
-	fmt.Fprintf(stdout, "\nCreated %s\n", *outputPath)
+	suffix := ""
+	if filepath.Clean(*outputPath) != defaultHostConfig {
+		suffix = " --config " + shellQuote(*outputPath)
+	}
+	fmt.Fprintf(stdout, "\nCreated %s (profile: %s)\n", *outputPath, *profileName)
 	fmt.Fprintln(stdout, "No disk, Samba, Pro token, or Happier settings were guessed.")
 	if *profileName == "personal" || *profileName == "personal-desktop" {
 		fmt.Fprintln(stdout, "Note: init wrote only the basic machine fields.")
 		fmt.Fprintln(stdout, "Add mounts, Samba and Happier settings to the machine config before relying on those modules.")
-		fmt.Fprintln(stdout, "See 3rd_configs/1st_examples/host.personal.example.json and 2nd_docs/4th_COMMAND-REFERENCE.md.")
+		fmt.Fprintln(stdout, "See 3rd_configs/1st_examples/host.personal.example.json and 2nd_docs/04_命令参考.md.")
 	}
-	fmt.Fprintln(stdout, "Next commands:")
-	fmt.Fprintf(stdout, "  %s plan --profile %s --config %s\n", program, profileArg, configArg)
-	fmt.Fprintf(stdout, "  sudo %s apply --profile %s --config %s --yes\n", program, profileArg, configArg)
-	fmt.Fprintf(stdout, "  %s verify --profile %s --config %s\n", program, profileArg, configArg)
+	fmt.Fprintln(stdout, "Next commands, in this directory:")
+	fmt.Fprintf(stdout, "  %s plan%s\n", program, suffix)
+	fmt.Fprintf(stdout, "  sudo %s apply%s\n", program, suffix)
+	fmt.Fprintf(stdout, "  %s verify%s\n", program, suffix)
 	return nil
 }
 

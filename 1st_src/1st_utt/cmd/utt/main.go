@@ -39,17 +39,20 @@ const shortUsage = `UbuntuTweakTool (UTT)
 
 Usage:
   utt
-  utt init [--defaults]
+  utt init
+  utt plan
+  sudo utt apply
+  utt verify
   utt --help-all
 
 第一次使用：
-  utt init
-  utt init --defaults
+  utt init         生成 host.json，并记下选好的 profile
+  utt plan         只读预览这一次要改什么
+  sudo utt apply   执行，做完自动复查
+  utt verify       单独复查
 
-然后按屏幕提示运行：
-  utt plan --profile base --config host.json
-  sudo utt apply --profile base --config host.json --yes
-  utt verify --profile base --config host.json
+命令默认使用当前目录的 host.json 和它记录的 profile。
+所有参数都是可选的，只有要临时改默认值时才需要写。
 
 只读检查：
   utt version
@@ -59,23 +62,28 @@ Usage:
 完整高级命令和模块：
   utt --help-all
 
-新用户文档：2nd_docs/1st_START-HERE.md
-机器档案只保存非秘密配置。不要写入 Samba 密码、Ubuntu Pro token 或 OAuth 凭据。
+新用户文档：2nd_docs/01_入门.md
+机器配置只保存非秘密的值。不要写入 Samba 密码、Ubuntu Pro token 或 OAuth 凭据。
 `
 
 const usage = `Usage:
   utt init [--output HOST.json] [--profile NAME] [--defaults] [--force]
-  utt list [--profile NAME|PROFILE.json --config HOST.json]
+  utt list [--profile NAME|PROFILE.json] [--config HOST.json]
   utt info
   utt version
+
+  utt plan   [--profile NAME] [--config HOST.json]
+  utt apply  [--profile NAME] [--config HOST.json] [--yes]
+  utt verify [--profile NAME] [--config HOST.json]
 
   utt plan   MODULE [--target VALUE] [--config HOST.json]
   utt apply  MODULE [--target VALUE] [--config HOST.json] [--yes]
   utt verify MODULE [--target VALUE] [--config HOST.json]
 
-  utt plan   --profile base|desktop|personal|personal-desktop --config HOST.json
-  utt apply  --profile base|desktop|personal|personal-desktop --config HOST.json [--yes]
-  utt verify --profile base|desktop|personal|personal-desktop --config HOST.json
+Defaults:
+  --config   ./host.json when present
+  --profile  value recorded in host.json, otherwise base
+  Every flag is optional; set one only to override the recorded default.
 
 Human path:
   utt init                         asks only the basic machine questions
@@ -98,7 +106,7 @@ Modules:
   happier               no target; reads installer/user/mode from --config
 
 Run 'utt list' for profile membership and command guidance.
-New users: read 2nd_docs/1st_START-HERE.md, then run 'utt init'.
+New users: read 2nd_docs/01_入门.md, then run 'utt init'.
 Host config JSON contains machine values, never Samba passwords or Pro tokens.
 `
 
@@ -195,18 +203,15 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 	if len(args) > 0 && args[0] == "list" {
 		return runList(ctx, args[1:], stdout)
 	}
-	if len(args) < 2 {
-		fmt.Fprint(stdout, shortUsage)
-		return usagef("missing action or module; run 'utt init' for the first-use path")
-	}
-
 	action := args[0]
 	if action != "plan" && action != "apply" && action != "verify" {
 		fmt.Fprint(stdout, shortUsage)
 		return usagef("unknown action %q; run 'utt --help-all' for advanced commands", action)
 	}
 
-	if isProfileRequest(args[1]) {
+	// No module name and no leading flag means the profile path with every
+	// value taken from host.json.
+	if len(args) == 1 || strings.HasPrefix(args[1], "-") {
 		return runProfile(ctx, action, args[1:], stdin, stdout)
 	}
 
@@ -228,13 +233,9 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		return usagef("unexpected arguments: %s", strings.Join(flags.Args(), " "))
 	}
 
-	config := hostconfig.Config{}
-	if *configPath != "" {
-		var err error
-		config, err = hostconfig.Load(*configPath)
-		if err != nil {
-			return asUsage(err)
-		}
+	config, _, err := loadHostConfig(*configPath, false)
+	if err != nil {
+		return asUsage(err)
 	}
 
 	targetSet := false
@@ -271,8 +272,41 @@ func targetRequired(name string) bool {
 	}
 }
 
-func isProfileRequest(arg string) bool {
-	return arg == "--profile" || strings.HasPrefix(arg, "--profile=")
+const defaultHostConfig = "host.json"
+
+// loadHostConfig resolves the machine config. An explicit --config wins;
+// otherwise ./host.json is used when it exists. Profile mode requires a config
+// because base needs timezone, RTC and mirror values.
+func loadHostConfig(explicit string, required bool) (hostconfig.Config, string, error) {
+	path := explicit
+	if path == "" {
+		path = defaultHostConfig
+	}
+
+	config, err := hostconfig.Load(path)
+	if err != nil {
+		if explicit == "" && errors.Is(err, os.ErrNotExist) {
+			if required {
+				return hostconfig.Config{}, "", fmt.Errorf("no %s here; run 'utt init' first, or pass --config", defaultHostConfig)
+			}
+			return hostconfig.Config{}, "", nil
+		}
+		return hostconfig.Config{}, "", err
+	}
+
+	return config, path, nil
+}
+
+// effectiveProfile applies the recorded default: an explicit --profile wins,
+// then the profile saved in host.json, then base.
+func effectiveProfile(explicit string, config hostconfig.Config) string {
+	if explicit != "" {
+		return explicit
+	}
+	if config.Profile != "" {
+		return config.Profile
+	}
+	return "base"
 }
 
 func runProfile(
@@ -298,18 +332,16 @@ func runProfile(
 		return usagef("unexpected arguments: %s", strings.Join(flags.Args(), " "))
 	}
 
-	moduleNames, err := resolveProfileModules(*profileName)
+	config, configSource, err := loadHostConfig(*configPath, true)
+	if err != nil {
+		return asUsage(err)
+	}
+	usedProfile := effectiveProfile(*profileName, config)
+	moduleNames, err := resolveProfileModules(usedProfile)
 	if err != nil {
 		return asUsage(err)
 	}
 
-	config := hostconfig.Config{}
-	if *configPath != "" {
-		config, err = hostconfig.Load(*configPath)
-		if err != nil {
-			return asUsage(err)
-		}
-	}
 	setFlags := make(map[string]bool)
 	flags.Visit(func(item *flag.Flag) {
 		setFlags[item.Name] = true
@@ -329,6 +361,7 @@ func runProfile(
 		return err
 	}
 
+	fmt.Fprintf(stdout, "profile: %s (%s)\n", usedProfile, configSource)
 	return runAction(ctx, action, modules, stdin, stdout, *yes, true)
 }
 
@@ -445,8 +478,8 @@ func runList(ctx context.Context, args []string, stdout io.Writer) error {
 			}
 			fmt.Fprintf(stdout, "  %-22s %s [%s]\n", item.Name, item.Summary, target)
 		}
-		fmt.Fprintln(stdout, "\nNew here? Run 'utt init' to create HOST.json through a few prompted questions.")
-		fmt.Fprintln(stdout, "Then run 'utt plan --profile NAME --config HOST.json' for the full live plan, or 'utt list --profile NAME --config HOST.json' for concise status.")
+		fmt.Fprintln(stdout, "\nNew here? Run 'utt init' to create host.json through a few prompted questions.")
+		fmt.Fprintln(stdout, "Then run 'utt plan'. host.json records the profile, so 'utt apply' and 'utt verify' need no flags either.")
 		return nil
 	}
 
@@ -454,12 +487,9 @@ func runList(ctx context.Context, args []string, stdout io.Writer) error {
 	if err != nil {
 		return asUsage(err)
 	}
-	config := hostconfig.Config{}
-	if *configPath != "" {
-		config, err = hostconfig.Load(*configPath)
-		if err != nil {
-			return asUsage(err)
-		}
+	config, _, err := loadHostConfig(*configPath, true)
+	if err != nil {
+		return asUsage(err)
 	}
 	modules, err := buildModules(moduleNames, config, system.ExecRunner{})
 	if err != nil {
