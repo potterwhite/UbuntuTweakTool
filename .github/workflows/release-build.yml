@@ -1,0 +1,78 @@
+name: release-build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to rebuild, e.g. v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            asset: utt-linux-amd64
+          - goos: linux
+            goarch: arm64
+            asset: utt-linux-arm64
+          - goos: windows
+            goarch: amd64
+            asset: utt-windows-amd64.exe
+          - goos: darwin
+            goarch: amd64
+            asset: utt-darwin-amd64
+          - goos: darwin
+            goarch: arm64
+            asset: utt-darwin-arm64
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" \
+            -o "${{ matrix.asset }}" ./1st_src/1st_utt/cmd/utt
+          ls -l "${{ matrix.asset }}"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${TAG}" "${{ matrix.asset }}" --clobber
+
+  checksums:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Generate SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "${TAG}" --pattern 'utt-*' --dir dist
+          cd dist
+          sha256sum utt-* > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "${TAG}" SHA256SUMS --clobber
