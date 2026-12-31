@@ -71,8 +71,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p dist
-          gh release download "${TAG}" --pattern 'utt-*' --dir dist
+          gh release download "${TAG}" --pattern 'utt-*' --pattern '!*.tar.gz' --dir dist
           cd dist
           sha256sum utt-* > SHA256SUMS
           cat SHA256SUMS
           gh release upload "${TAG}" SHA256SUMS --clobber
+
+  tarball:
+    needs: checksums
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Package the release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "${TAG}" --pattern 'utt-*' --pattern '!*.tar.gz' --pattern 'SHA256SUMS' --dir dist
+          tar -czf "utt-${TAG#v}.tar.gz" -C dist .
+          ls -l "utt-${TAG#v}.tar.gz"
+          gh release upload "${TAG}" "utt-${TAG#v}.tar.gz" --clobber
