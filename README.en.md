@@ -84,7 +84,7 @@ This page only points the way (documents are in Chinese):
 | --- | --- |
 | Concepts first, a guided tour | [`01_入门.md`](2nd_docs/01_入门.md) |
 | Run it right now on a VM or test machine | [`02_试跑.md`](2nd_docs/02_试跑.md) |
-| Follow a manual acceptance checklist and record results | [`03_人工验收.md`](2nd_docs/03_人工验收.md) |
+| Create a throwaway VM, follow the manual acceptance checklist, record results | [`03_人工验收.md`](2nd_docs/03_人工验收.md) |
 | Commands, flags, exit codes, profiles, external profiles | [`04_命令参考.md`](2nd_docs/04_命令参考.md) |
 | What each module changes and where its limits are | [`05_模块手册.md`](2nd_docs/05_模块手册.md) |
 | Where every directory, legacy script and tool lives now | [`06_仓库地图.md`](2nd_docs/06_仓库地图.md) |
