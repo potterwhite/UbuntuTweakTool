@@ -4,7 +4,7 @@
 
 UTT is a modular Ubuntu host configuration and recovery engine written in Go. It plans changes before execution, asks for one confirmation, applies only needed work, and verifies the resulting system state.
 
-> **Validation status:** the Server 24.04 disposable-VM acceptance covered CLI behavior, base, fstab, and Samba. Desktop/fcitx5, full Happier/OAuth, Ubuntu Pro attachment, and several cross-machine/recovery edges remain unvalidated. See [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md) and [`4th_tests/1st_integration/README.md`](../4th_tests/1st_integration/README.md).
+> **Validation status:** the Server 24.04 disposable-VM acceptance covered CLI behavior, base, fstab, and Samba. Desktop/fcitx5, full Happier/OAuth, Ubuntu Pro attachment, and several cross-machine/recovery edges remain unvalidated. See [`03_人工验收.md`](03_人工验收.md) and [`4th_tests/1st_integration/README.md`](../4th_tests/1st_integration/README.md).
 
 ## 1. First entry
 
@@ -24,13 +24,13 @@ After a fresh clone, rebuild it from the moved Go entry:
 
 ## 2. Read documents in this order
 
-1. [`1st_START-HERE.md`](1st_START-HERE.md) — concepts and first-run flow.
-2. [`2nd_TRY-IT.md`](2nd_TRY-IT.md) — short command walkthrough.
-3. [`3rd_MANUAL-ACCEPTANCE.md`](3rd_MANUAL-ACCEPTANCE.md) — disposable-VM acceptance.
-4. [`4th_COMMAND-REFERENCE.md`](4th_COMMAND-REFERENCE.md) — full reference, moved from the old root README.
-5. [`5th_REPOSITORY-MAP.md`](5th_REPOSITORY-MAP.md) — where old Bash/Python tools now live.
-6. [`6th_LEGACY-MIGRATION.md`](6th_LEGACY-MIGRATION.md) — old UbuntuTweakTool feature disposition.
-7. [`7th_RECOVERY.md`](7th_RECOVERY.md) — backups, resume, and recovery boundaries.
+1. [`01_入门.md`](01_入门.md) — concepts and first-run flow.
+2. [`02_试跑.md`](02_试跑.md) — short command walkthrough.
+3. [`03_人工验收.md`](03_人工验收.md) — disposable-VM acceptance.
+4. [`04_命令参考.md`](04_命令参考.md) — full reference, moved from the old root README.
+5. [`05_仓库地图.md`](05_仓库地图.md) — where old Bash/Python tools now live.
+6. [`06_旧脚本迁移.md`](06_旧脚本迁移.md) — old UbuntuTweakTool feature disposition.
+7. [`07_恢复.md`](07_恢复.md) — backups, resume, and recovery boundaries.
 
 ## 3. Repository tree
 
@@ -64,7 +64,7 @@ UbuntuTweakTool/
 2. Level 2 directories classify by component, runtime, or usage domain.
 3. Go keeps canonical `cmd/` and `internal/` directory names inside `1st_src/1st_utt/` so Go tooling and import semantics remain standard.
 4. `.github/`, `go.mod`, `CHANGELOG.md`, and release-please files stay at the root because external tools require their conventional locations.
-5. Useful legacy scripts were moved, not deleted. Their map is in [`5th_REPOSITORY-MAP.md`](5th_REPOSITORY-MAP.md).
+5. Useful legacy scripts were moved, not deleted. Their map is in [`05_仓库地图.md`](05_仓库地图.md).
 
 ## 5. Core commands
 

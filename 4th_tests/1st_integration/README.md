@@ -26,9 +26,9 @@
 
 相关文档：
 
-1. 人工验收指南：[`2nd_docs/3rd_MANUAL-ACCEPTANCE.md`](../../2nd_docs/3rd_MANUAL-ACCEPTANCE.md)。
-2. 失败恢复与重跑：[`2nd_docs/7th_RECOVERY.md`](../../2nd_docs/7th_RECOVERY.md)。
-3. 仓库脚本地图：[`2nd_docs/5th_REPOSITORY-MAP.md`](../../2nd_docs/5th_REPOSITORY-MAP.md)。
+1. 人工验收指南：[`2nd_docs/03_人工验收.md`](../../2nd_docs/03_人工验收.md)。
+2. 失败恢复与重跑：[`2nd_docs/07_恢复.md`](../../2nd_docs/07_恢复.md)。
+3. 仓库脚本地图：[`2nd_docs/05_仓库地图.md`](../../2nd_docs/05_仓库地图.md)。
 4. 模块实现目录：[`1st_src/1st_utt/internal/modules/`](../../1st_src/1st_utt/internal/modules/)。
 5. 示例配置目录：[`3rd_configs/1st_examples/`](../../3rd_configs/1st_examples/)。
 
@@ -204,7 +204,7 @@ sha256sum utt
    1. 确认两个测试挂载仍正确。
 9. 从 JSON 删除一个 mount 后 apply。
    1. 确认旧 UTT block 不会被自动删除。
-   2. 按 [`2nd_docs/7th_RECOVERY.md`](../../2nd_docs/7th_RECOVERY.md) 人工清理测试条目。
+   2. 按 [`2nd_docs/07_恢复.md`](../../2nd_docs/07_恢复.md) 人工清理测试条目。
 10. 恢复测试前的 fstab 备份只能作为测试清理手段。
     1. 恢复后需执行 `systemctl daemon-reload`。
     2. 不要卸载仍在使用的文件系统。
