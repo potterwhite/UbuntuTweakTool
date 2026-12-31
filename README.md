@@ -74,6 +74,8 @@ Release 页有五个预编译文件（linux/amd64、linux/arm64、windows/amd64�
 go build -trimpath -o utt ./1st_src/1st_utt/cmd/utt
 ```
 
+需要 Go 1.22 或更新；装法、VM 依赖和建一台一次性 VM 的命令都在 [`02_试跑.md`](2nd_docs/02_试跑.md) 第 1 节和 [`03_人工验收.md`](2nd_docs/03_人工验收.md) 第 1 节。
+
 第一次请用一次性 VM 或能扔掉的测试机。
 
 ## 2. 文档

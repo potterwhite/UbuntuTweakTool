@@ -74,6 +74,8 @@ Or build it yourself:
 go build -trimpath -o utt ./1st_src/1st_utt/cmd/utt
 ```
 
+Requires Go 1.22 or newer; installing Go, the QEMU bits and creating a throwaway VM are all in [`02_试跑.md`](2nd_docs/02_试跑.md) section 1 and [`03_人工验收.md`](2nd_docs/03_人工验收.md) section 1 (Chinese).
+
 Use a throwaway VM or a test machine the first time.
 
 ## 2. Documentation
